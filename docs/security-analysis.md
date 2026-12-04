@@ -14,26 +14,26 @@ line against the running app; the curl evidence under each concern was produced 
 
 | Component | Security Concern | McCumber's Cube Dimensions | Evidence / Impact | Mitigation | Priority | Status |
 |---|---|---|---|---|---|---|
-| Login + all `/api/*` routes | No authentication or authorization: every request is served as user 1 | Confidentiality, Integrity · Processing, Transmission · Technology, Policies | `server/index.ts:16` hardcodes `DEMO_USER_ID = 1`. The login form (`src/App.tsx:735-767`) accepts any username with any 6-character password and never sends the password anywhere. Impact: anyone who opens the app reads, creates and deletes the same projects and resumes; "login" protects nothing | Session cookie with a hashed password, then derive the user per request (backlog #14) | High | Not implemented — partial mitigation: API bound to loopback (#12) |
-| Data API (`server/index.ts`) | Unauthenticated API was reachable from the whole network | Confidentiality · Transmission · Technology | `app.listen(port)` bound every interface, and the Vite dev server binds `0.0.0.0:8443` and proxies `/api` (`vite.config.ts:29-33`). Observed: `curl http://<lan-ip>:3001/api/projects` returned `200` with the full project list | Bind the API to `127.0.0.1` (#12) | High | Implemented — LAN request now refused |
+| Login + all `/api/*` routes | No authentication or authorization: every request is served as user 1 | Confidentiality, Integrity · Processing, Transmission · Technology, Policies | `server/index.ts:17` hardcodes `DEMO_USER_ID = 1`. The login form (`src/App.tsx:735-767`, `AuthPage` at 708) accepts any username with any 6-character password and never sends the password anywhere. Impact: anyone who opens the app reads, creates and deletes the same projects and resumes; "login" protects nothing | Session cookie with a hashed password, then derive the user per request (backlog #14) | High | Not implemented — partial mitigation: API bound to loopback (#12) |
+| Data API (`server/index.ts`) | Unauthenticated API was reachable from the whole network | Confidentiality · Transmission · Technology | `app.listen(port)` bound every interface, and the Vite dev server binds `0.0.0.0:8443` and proxies `/api` (`vite.config.ts:34-38`). Observed: `curl http://<lan-ip>:3001/api/projects` returned `200` with the full project list | Bind the API to `127.0.0.1` (#12) | High | Implemented — LAN request now refused |
 | `POST /api/resumes/generate` | No rate limit on an endpoint that spends money and quota | Availability, Integrity · Processing · Technology | No limiter existed on any route; each call performs a Gemini request plus a database insert. Impact: a loop of requests exhausts the free-tier quota and blocks every legitimate draft, and grows the resume table without bound | Per-client fixed-window limiter, 10 drafts/minute, `429` with a readable message (#12) | High | Implemented — verified 10×`503` then `429` |
-| Project and resume text fields | Unbounded input length | Integrity · Storage · Technology | `requireText` (`src/server/db.ts:55-63`) trimmed input but had no maximum; only the role prompt was capped at 2,000 characters (`resumes.ts:47`). Impact: one 100 kB request (the `express.json` default limit) stores a 100 kB row, and every project-list render pays for it | Reject text over 4,000 characters in `requireText` (#12) | Medium | Implemented — verified `400` |
+| Project and resume text fields | Unbounded input length | Integrity · Storage · Technology | `requireText` (`src/server/db.ts:59-66`) trimmed input but had no maximum; only the role prompt was capped at 2,000 characters (`resumes.ts:47`). Impact: one 100 kB request (the `express.json` default limit) stores a 100 kB row, and every project-list render pays for it | Reject text over 4,000 characters in `requireText` (#12) | Medium | Implemented — verified `400` |
 | Data API + future session cookie | No origin restriction, no security headers, no CSRF protection | Integrity, Confidentiality · Transmission · Technology, Policies | No CORS policy, no `helmet`, no origin check on state-changing routes. Not exploitable today (no cookie or credential exists to ride), but every `POST`/`DELETE` becomes CSRF-able the moment sessions land | Restrict CORS to the app origin, add security headers, SameSite cookie (backlog #15) | Medium | Backlog |
-| `src/server/resumeDraft.ts` (Gemini prompt) | Prompt injection through project text | Integrity · Processing · Technology, Education | Project titles and descriptions are student-controlled and are interpolated into the prompt. Mitigated in depth: the system instruction marks the data as data, and `toResumeContent` (`resumeDraft.ts:88-130`) keeps only project ids and skills that exist in the database. Impact is limited to the student's own draft | Keep the output-validation step; never trust model fields as data (already in place) | Low | Mitigated by output validation |
+| `src/server/resumeDraft.ts` (Gemini prompt) | Prompt injection through project text | Integrity · Processing · Technology, Education | Project titles and descriptions are student-controlled and are interpolated into the prompt. Mitigated in depth: the system instruction marks the data as data, and `toResumeContent` (`resumeDraft.ts:82-134`) keeps only project ids and skills that exist in the database. Impact is limited to the student's own draft | Keep the output-validation step; never trust model fields as data (already in place) | Low | Mitigated by output validation |
 
 ## Detail
 
 ### 1. No authentication or authorization (observed, High)
 
-The API has one hardcoded user. `server/index.ts:16` defines `DEMO_USER_ID = 1` and every
+The API has one hardcoded user. `server/index.ts:17` defines `DEMO_USER_ID = 1` and every
 route passes it into the data layer, so `GET /api/projects` returns the same rows to every
 caller and `DELETE /api/projects/:id` deletes them for everyone. Ownership checks do exist
-inside the data layer (`deleteProject` filters on `id` **and** `userId`, `projects.ts:60-64`)
+inside the data layer (`deleteProject` filters on `id` **and** `userId`, `projects.ts:63`)
 but they are meaningless while `userId` is a constant.
 
 The client makes this worse rather than better: `AuthPage` collects a password, checks only
 that it is six characters long, and then calls `onAuthenticated(name, …)` without sending it
-anywhere (`src/App.tsx:735-767`). The "session" is the string `resumegptUsername` in
+anywhere (`src/App.tsx:735-767`, `AuthPage` at 708). The "session" is the string `resumegptUsername` in
 `localStorage` (`src/App.tsx:378`), which any user can set by hand.
 
 *Cube:* confidentiality and integrity of every stored project and resume; at rest (Storage),
@@ -119,7 +119,7 @@ and policy (review every new state-changing route) safeguards.
 ### 6. Prompt injection through project text (potential, Low, mitigated)
 
 Project titles and descriptions are interpolated into the Gemini prompt
-(`resumeDraft.ts:150-155`). A crafted description could try to make the model ignore its
+(`resumeDraft.ts:153-159`). A crafted description could try to make the model ignore its
 instructions and emit invented employers or skills.
 
 *Cube:* integrity of the generated document; processing stage; technical safeguard plus
@@ -134,12 +134,12 @@ student reads before saving.
 ## Already in place (verified, not just claimed)
 
 - `.env` is git-ignored, `.env.example` ships empty values, and the Gemini key is read only by
-  the server (`resumeDraft.ts:135`); no `VITE_`-prefixed secret exists, so nothing is bundled
+  the server (`resumeDraft.ts:137`); no `VITE_`-prefixed secret exists, so nothing is bundled
   into the browser.
 - No API key appears anywhere in git history: a regex scan for the Google key format across
   every commit returned nothing.
 - Errors never leak internals: the Express error middleware returns `400`, `502`/`503`, or a
-  generic `500` and logs details server-side only (`server/index.ts:57-68`).
+  generic `500` and logs details server-side only (`server/index.ts:65-75`).
 - All database access goes through Prisma's query API, so user text is parameterised, not
   concatenated — no SQL injection path.
 - Model output is validated against the database before it is stored (`toResumeContent`).
