@@ -53,6 +53,23 @@ it("rejects a project with an empty title", async () => {
   expect(await listProjects(userId)).toHaveLength(before.length);
 });
 
+it("rejects a project whose description is longer than the text limit", async () => {
+  const before = await listProjects(userId);
+
+  await expect(
+    createProject({
+      userId,
+      title: "Oversized",
+      course: "ITSC 3155",
+      semester: "Fall 2026",
+      description: "x".repeat(4_001),
+      skills: [],
+    }),
+  ).rejects.toBeInstanceOf(ValidationError);
+
+  expect(await listProjects(userId)).toHaveLength(before.length);
+});
+
 it("treats skills with different capitalization as the same skill", async () => {
   const base = {
     userId,

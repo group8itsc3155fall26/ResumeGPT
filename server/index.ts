@@ -4,6 +4,7 @@ import { ValidationError } from "../src/server/db";
 import { createProject, deleteProject, listProjects } from "../src/server/projects";
 import { AiError } from "../src/server/resumeDraft";
 import { createResume, deleteResume, generateResume, listResumes } from "../src/server/resumes";
+import { createRateLimiter } from "../src/server/rateLimit";
 
 // Load secrets (GEMINI_API_KEY) and settings from the git-ignored .env file.
 // Read at request time, so this runs before any key is needed.
@@ -14,6 +15,9 @@ app.use(express.json());
 
 // shortcut: one seeded demo user, replace with session lookup when login is wired to the API.
 const DEMO_USER_ID = 1;
+
+// A draft costs a Gemini call and a database write, so cap drafts per client per minute.
+const allowGenerate = createRateLimiter(10, 60_000);
 
 const idFrom = (value: string) => {
   const id = Number(value);
@@ -43,6 +47,10 @@ app.post("/api/resumes", async (req, res) => {
 });
 
 app.post("/api/resumes/generate", async (req, res) => {
+  if (!allowGenerate(req.ip ?? "unknown")) {
+    res.status(429).json({ error: "Too many resume drafts. Wait a minute and try again." });
+    return;
+  }
   res.status(201).json(
     await generateResume({ userId: DEMO_USER_ID, prompt: req.body?.prompt, skills: req.body?.skills }),
   );
@@ -68,4 +76,5 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const port = Number(process.env.API_PORT ?? 3001);
-app.listen(port, () => console.log(`ResumeGPT API listening on http://localhost:${port}`));
+// Loopback only: the API has no authentication yet, and Vite proxies /api from this machine.
+app.listen(port, "127.0.0.1", () => console.log(`ResumeGPT API listening on http://127.0.0.1:${port}`));
