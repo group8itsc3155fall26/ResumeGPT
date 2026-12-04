@@ -31,7 +31,10 @@ react(),
       },
     },
     server: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
+      // Loopback by default: the dev server proxies /api, so binding every interface
+      // would hand the unauthenticated API to the whole network. Set FIGMA_DEV_SERVER_HOST
+      // to opt back in when a Figma preview needs to reach this machine.
+      host: process.env.FIGMA_DEV_SERVER_HOST || '127.0.0.1',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       // The Express data API (server/index.ts) runs separately; proxy it in dev.
@@ -43,7 +46,7 @@ react(),
       },
     },
     preview: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
+      host: process.env.FIGMA_DEV_SERVER_HOST || '127.0.0.1',
       port: parseInt(process.env.PORT || '8443'),
     },
   }

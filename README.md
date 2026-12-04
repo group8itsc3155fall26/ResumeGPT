@@ -88,13 +88,19 @@ The Sprint 3 analysis (McCumber's Cube, six concerns with evidence) is in
 
 In place now:
 
-- The data API listens on `127.0.0.1` only. The Vite dev server proxies `/api` from the same
-  machine, so this changes nothing for you — but another device on the network can no longer
-  read your projects.
+- The data API listens on `127.0.0.1`, and so does the Vite dev server. Open
+  http://localhost:8443 as usual; another device on the network can no longer read your
+  projects, not even through the dev server's `/api` proxy.
+- The API refuses calls from a foreign `Origin` (`403`) and sends `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy` and `Cache-Control: no-store`.
 - Text fields are capped at 4,000 characters; longer input is rejected with `400`.
 - `POST /api/resumes/generate` allows 10 drafts per client per minute, then returns `429`.
 
-Still open (issues #14, #15): there is **no real authentication** — every request is served as
+Testing from a phone or another machine? Start the API, then set
+`ALLOWED_ORIGINS="http://<your-ip>:8443"` in `.env` and start the dev server with
+`FIGMA_DEV_SERVER_HOST=0.0.0.0 pnpm dev`. Both are opt-in; the defaults stay closed.
+
+Still open (issue #14): there is **no real authentication** — every request is served as
 the seeded demo user, and the login form does not check a password. Do not put anything
 sensitive in the database until #14 lands.
 

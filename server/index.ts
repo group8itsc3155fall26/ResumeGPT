@@ -5,6 +5,7 @@ import { createProject, deleteProject, listProjects } from "../src/server/projec
 import { AiError } from "../src/server/resumeDraft";
 import { createResume, deleteResume, generateResume, listResumes } from "../src/server/resumes";
 import { createRateLimiter } from "../src/server/rateLimit";
+import { DEFAULT_ORIGINS, apiGuard } from "../src/server/security";
 
 // Load secrets (GEMINI_API_KEY) and settings from the git-ignored .env file.
 // Read at request time, so this runs before any key is needed.
@@ -12,6 +13,13 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 const app = express();
 app.use(express.json());
+
+// Extra origins for testing from another device, e.g. ALLOWED_ORIGINS="http://192.168.0.50:8443".
+const extraOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use("/api", apiGuard([...DEFAULT_ORIGINS, ...extraOrigins]));
 
 // shortcut: one seeded demo user, replace with session lookup when login is wired to the API.
 const DEMO_USER_ID = 1;

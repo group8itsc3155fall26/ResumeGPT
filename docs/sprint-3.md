@@ -13,11 +13,12 @@ Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3`
 | API hardening: loopback bind, 4,000-character text cap, 10 drafts/minute limit | `0a85635`, closes #12 | Done, verified with curl |
 | `tsc --noEmit` back to green (pre-existing widening bug in `Walkthrough.tsx`) | `270d604` | Done |
 | Security analysis (McCumber's Cube, 6 concerns) | `docs/security-analysis.md`, closes #11 | Done |
+| Origin allowlist, security headers, dev server bound to loopback | `src/server/security.ts`, `vite.config.ts`, closes #15 | Done, verified with curl |
 | Real authentication and per-user sessions | issue #14 | Backlog, highest priority |
-| CORS restriction, security headers, HTTPS | issue #15 | Backlog |
+| HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
 
-Tests: `pnpm test` → **3 files, 8 tests passing** (6 before this sprint; the limiter and the
-text cap are covered by new tests). `pnpm lint` clean, `npx tsc -p tsconfig.json --noEmit`
+Tests: `pnpm test` → **4 files, 11 tests passing** (6 before this sprint; the limiter, the text
+cap and the origin check are covered by new tests). `pnpm lint` clean, `npx tsc -p tsconfig.json --noEmit`
 clean, `pnpm build` succeeds.
 
 Verified against a running API, not just in tests:
@@ -87,11 +88,34 @@ worker's self-report is not evidence — every claim above has a command behind 
 ## 5. Next steps
 
 1. #14 — replace the demo user with password hashing and a session cookie (unblocks every
-   other access-control question).
-2. #15 — restrict CORS to the app origin, add security headers, document HTTPS at the host.
-3. #1 — new-project form: dropdown for project type so school details are optional.
-4. #4 — shareable project links (needs an unguessable token, not a sequential id).
-5. Keep the burndown honest: close issues when the work lands, not when the sprint ends.
+   other access-control question, and the SameSite flag that goes with it).
+2. #1 — new-project form: dropdown for project type so school details are optional.
+3. #4 — shareable project links (needs an unguessable token, not a sequential id).
+4. Keep the burndown honest: close issues when the work lands, not when the sprint ends.
+
+## 6. Verification after the release
+
+Every finding was re-run against a live server after the tag was cut, which changed two of them.
+
+**The loopback bind was not enough.** With the API on `127.0.0.1`, the Vite dev server still
+bound `0.0.0.0:8443` and proxied `/api`, so a LAN client still got `200` and the full project
+list. The fix is two-part: the dev server now defaults to `127.0.0.1`, and the API refuses any
+foreign `Origin` with `403`, so the proxy path is closed even if someone re-opens the host.
+
+**The origin finding was worse than "potential".** A `POST` carrying `Origin: http://evil.example`
+was accepted and wrote a row — the server never checked. A browser would have blocked reading the
+response and a cross-site JSON `POST` would have failed its preflight, but that protection came
+from the *absence* of a CORS policy, not from a decision in our code. Both are now explicit:
+no `Access-Control-Allow-*` headers are ever emitted, and a foreign origin gets `403`.
+
+Re-checked and confirmed as written: no authentication (any caller is the demo user), the login
+form never verifies a password, ownership filters exist in the data layer but are bypassed by
+the constant user id, the 4,000-character cap is exact at the boundary, the 11th draft in a
+minute is rejected, model output is validated against the database, and no key exists in git
+history. The full table is in `docs/security-analysis.md` ("Verification log").
+
+What this did not test: a live Gemini call (no key on this machine), so prompt injection is
+verified at the output boundary and by unit test only, not end to end against the model.
 
 ## Burndown
 
