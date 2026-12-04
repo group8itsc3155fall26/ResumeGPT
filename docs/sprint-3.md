@@ -128,7 +128,7 @@ items from earlier sprints (#1, #4) were not planned and are excluded.
 |---|---|---|
 | 15 Nov (start) | — | 7 |
 | 17 Nov | #5 walkthrough merged | 6 |
-| 4 Dec | #6, #11, #12, #13 | 2 (#14, #15 carried to the next sprint) |
+| 4 Dec | #6, #11, #12, #13, #15 | 1 (#14 carried to the next sprint) |
 
 The flat middle is the honest part: no issues were closed between 17 November and 4 December.
 
