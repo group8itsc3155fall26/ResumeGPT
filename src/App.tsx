@@ -144,7 +144,7 @@ const defaultSkillOptions = [
 ];
 
 function App() {
-  const [section, setSection] = useState<Section>("Profile");
+  const [section, setSection] = useState<Section>("Resume");
   const [username, setUsername] = useState(
     () => window.localStorage.getItem("resumegptUsername") || "",
   );
@@ -382,7 +382,7 @@ function App() {
           setUsername(name);
           setProfile(newProfile);
           setAuthMode(null);
-          setSection("Profile");
+          setSection("Resume");
         }}
       />
     );
