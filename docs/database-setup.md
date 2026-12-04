@@ -26,7 +26,7 @@ Prisma schema can be moved to PostgreSQL by changing only the `provider` and
    ```
 5. Load sample development data (4 projects, 3 resumes, 1 demo user):
    ```
-   npx tsx prisma/seed.ts
+   npx tsx --env-file=.env prisma/seed.ts
    ```
 6. Start the data API server:
    ```
@@ -34,7 +34,7 @@ Prisma schema can be moved to PostgreSQL by changing only the `provider` and
    ```
 7. Verify connectivity:
    ```
-   curl http://localhost:3001/api/projects
+   curl http://127.0.0.1:3001/api/projects
    ```
    A JSON array of projects means the application is connected to the database.
 

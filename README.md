@@ -16,12 +16,12 @@ pnpm install
 cp .env.example .env          # placeholders only; put real values in your local .env
                               # then add your Gemini key: see "Gemini API key" below
 npx prisma migrate dev        # creates your local dev.db from the committed schema
-npx tsx prisma/seed.ts        # sample data: 1 demo user, 4 projects, 3 resumes
-npx tsx server/index.ts       # data API on http://localhost:3001
+npx tsx --env-file=.env prisma/seed.ts   # sample data: 1 demo user, 4 projects, 3 resumes
+npx tsx server/index.ts       # data API on http://127.0.0.1:3001
 pnpm dev                      # UI in a second terminal
 ```
 
-Open http://localhost:8443. Verify the DB connection: `curl http://localhost:3001/api/projects`
+Open http://localhost:8443. Verify the DB connection: `curl http://127.0.0.1:3001/api/projects`
 returns a JSON array. Full details and the team verification table: **docs/database-setup.md**.
 
 **Already have the repo?** After `git pull`, run `pnpm install` and `npx prisma migrate dev`
@@ -81,6 +81,23 @@ Troubleshooting (messages appear in the Resume tab; details print in the API ter
 | `pnpm lint`    | oxlint over src/, server/, tests/     |
 | `pnpm build`   | Production build                      |
 
+## Security
+
+The Sprint 3 analysis (McCumber's Cube, six concerns with evidence) is in
+**docs/security-analysis.md**; the sprint write-up is **docs/sprint-3.md**.
+
+In place now:
+
+- The data API listens on `127.0.0.1` only. The Vite dev server proxies `/api` from the same
+  machine, so this changes nothing for you — but another device on the network can no longer
+  read your projects.
+- Text fields are capped at 4,000 characters; longer input is rejected with `400`.
+- `POST /api/resumes/generate` allows 10 drafts per client per minute, then returns `429`.
+
+Still open (issues #14, #15): there is **no real authentication** — every request is served as
+the seeded demo user, and the login form does not check a password. Do not put anything
+sensitive in the database until #14 lands.
+
 ## Repository layout
 
 ```
@@ -89,7 +106,8 @@ src/server/     Data-access layer (Prisma queries + validation);
                 resumeDraft.ts = Gemini call + output checks
 server/         Express API
 prisma/         schema.prisma, migrations/, seed.ts (dev.db is local, git-ignored)
-docs/           database-setup.md, ai-design-review.md
+docs/           database-setup.md, ai-design-review.md, security-analysis.md,
+                sprint-3.md, sprint-3-burndown.svg
 docs/uml/       class-diagram.puml/.svg, sequence-diagram.puml/.svg
 ```
 
@@ -112,7 +130,7 @@ nothing else:
    for SQLite: DATABASE_URL="file:./dev.db").
 3. Run `npx prisma migrate dev` to build my local database from the committed
    migrations in prisma/migrations/. Do not edit prisma/schema.prisma.
-4. Run `npx tsx prisma/seed.ts` to load sample data.
+4. Run `npx tsx --env-file=.env prisma/seed.ts` to load sample data.
 5. Start `npx tsx server/index.ts` (API on :3001) in the background.
 6. Verify: `curl http://localhost:3001/api/projects` returns a JSON array.
    Also run `pnpm test` and `pnpm lint` — both must pass.
