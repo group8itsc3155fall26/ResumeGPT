@@ -114,13 +114,8 @@ function getTooltipLayout(
   tooltip: DOMRect,
   preferred: TooltipPosition,
 ): TooltipLayout {
-  const positions: TooltipPosition[] = [
-    preferred,
-    "bottom",
-    "top",
-    "right",
-    "left",
-  ].filter((position, index, list) => list.indexOf(position) === index);
+  const candidates: TooltipPosition[] = [preferred, "bottom", "top", "right", "left"];
+  const positions = candidates.filter((position, index, list) => list.indexOf(position) === index);
 
   for (const position of positions) {
     let left = target.left + (target.width - tooltip.width) / 2;
