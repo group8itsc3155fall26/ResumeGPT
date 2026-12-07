@@ -98,8 +98,10 @@ Testing from a phone or another machine? Start the API, then set
 `ALLOWED_ORIGINS="http://<your-ip>:8443"` in `.env` and start the dev server with
 `FIGMA_DEV_SERVER_HOST=0.0.0.0 pnpm dev`. Both are opt-in; the defaults stay closed.
 
-Still open (issue #14): there is **no real authentication** — every request is served as
-the seeded demo user, and the login form does not check a password. Do not put anything
+Still open (issue #14): there is **no authentication**. Requests are scoped to the student id
+sent in `x-student-id`, and that header is chosen by the browser — the sign-in screen has no
+password field at all, so anyone who sends another student's id acts as that student. Real
+sessions (hashed password + signed cookie) are the top backlog item. Do not put anything
 sensitive in the database until #14 lands.
 
 ## Repository layout

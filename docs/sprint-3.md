@@ -1,7 +1,8 @@
 # Sprint 3 — Implementation, Security, and Sprint Progress
 
-Window: 15 November – 4 December 2026. Previous release: `v0.2.0-sprint2`.
-Full security analysis: [security-analysis.md](security-analysis.md).
+Window: 15 November – 7 December 2026. Previous release: `v0.2.0-sprint2`.
+Full security analysis: [security-analysis.md](security-analysis.md) — written against this
+branch, re-verified 7 December 2026 on `rells-branch` at `4ce52eb`.
 Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3` milestone.
 
 ## 1. Implementation progress
@@ -12,23 +13,28 @@ Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3`
 | Resume tab is the landing page after login | `9ced170`, closes #6 | Done |
 | API hardening: loopback bind, 4,000-character text cap, 10 drafts/minute limit | `0a85635`, closes #12 | Done, verified with curl |
 | `tsc --noEmit` back to green (pre-existing widening bug in `Walkthrough.tsx`) | `270d604` | Done |
-| Security analysis (McCumber's Cube, 6 concerns) | `docs/security-analysis.md`, closes #11 | Done |
+| Security analysis (McCumber's Cube, 7 concerns) | `docs/security-analysis.md`, closes #11 | Done, re-verified on this branch |
 | Origin allowlist, security headers, dev server bound to loopback | `src/server/security.ts`, `vite.config.ts`, closes #15 | Done, verified with curl |
-| Real authentication and per-user sessions | issue #14 | Backlog, highest priority |
+| Student profiles, per-student scoping, persisted resume bullets with source badges | `92e3b42`, `22d4d68`; `src/server/users.ts`, `src/api.ts`, `src/lib/resumeBullets.ts` | Done, covered by `tests/users.test.ts` |
+| `main` merged into this branch (walkthrough, security patches, Sprint 3 docs) | `4ce52eb` | Done, all checks green |
+| Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
 
-Tests: `pnpm test` → **4 files, 11 tests passing** (6 before this sprint; the limiter, the text
-cap and the origin check are covered by new tests). `pnpm lint` clean, `npx tsc -p tsconfig.json --noEmit`
-clean, `pnpm build` succeeds.
+Tests: `npx vitest run` → **5 files, 16 tests passing** (6 before this sprint; the limiter, the
+text cap, the origin check, profile creation and resume ownership are covered by new tests).
+`npx oxlint src server tests` clean, `npx tsc --noEmit` clean, `npx vite build` succeeds.
 
 Verified against a running API, not just in tests:
 
 ```
-GET  /api/projects            → 200, 4 seeded projects
-GET  http://<lan-ip>:3001/…   → connection refused   (was 200 before the bind change)
-POST /api/projects (5k chars) → 400 "Project description must be 4,000 characters or fewer."
-POST /api/resumes/generate ×11→ 10 × 503 (no key locally), then 429 "Too many resume drafts…"
-POST → GET → DELETE project   → 201, listed, 204; count back to the 4 seed rows
+GET  /api/projects                          → 401 without a session (was 200 for everyone)
+GET  /api/projects (x-student-id: 1)        → 200, that student's 4 projects
+GET  /api/projects (x-student-id: 99)       → 401, stale session refused
+GET  /api/projects (Origin: evil.example)   → 403
+GET  http://<lan-ip>:3001/…                 → connection refused (was 200 before the bind change)
+POST /api/projects (4,001 chars)            → 400 "Project description must be 4,000 characters or fewer."
+POST /api/resumes/generate ×12              → 9 × 503 (no key locally), then 429 "Too many resume drafts…"
+POST → GET → DELETE project                 → 201, listed, 204; count back to the 4 seed rows
 ```
 
 ## 2. Technical challenges
@@ -53,6 +59,14 @@ trusting a curl result.
 resets on restart and does not apply across instances. That is correct for a single dev API;
 the upgrade path is a comment in `src/server/rateLimit.ts`.
 
+**Merging two sprints of work in one evening.** This branch added student profiles and scoped
+sessions while `main` was adding the walkthrough and the security patches, so the merge hit five
+conflicting files. Two of them mattered: `main`'s walkthrough targets element ids that did not
+exist on this branch's app shell, and `main`'s API still passed the constant demo user into every
+route. The conflicts were resolved by porting the walkthrough hooks and anchors onto this
+branch's shell and by keeping scoped sessions everywhere, then re-running `tsc`, the tests, the
+linter and the build before committing the merge.
+
 ## 3. Engineering decisions
 
 - **Bind to loopback instead of building auth in this sprint.** The security analysis ranks
@@ -68,6 +82,12 @@ the upgrade path is a comment in `src/server/rateLimit.ts`.
 - **Validate the model's output against the database rather than trusting its schema.** This
   is what keeps prompt injection low-severity: Gemini cannot introduce a project id or a skill
   that the student does not already have.
+- **A student id in a header, not a password, for the prototype session.** The alternative was
+  either keeping `main`'s single shared user (which makes every access-control question
+  unanswerable) or half-building authentication days before the deadline. The header gives real
+  per-student scoping in one middleware while leaving identity unverified — a gap this document
+  and the security analysis both name explicitly rather than hide, and the reason #14 stays the
+  top backlog item.
 
 ## 4. Sprint reflection
 
@@ -108,11 +128,13 @@ response and a cross-site JSON `POST` would have failed its preflight, but that 
 from the *absence* of a CORS policy, not from a decision in our code. Both are now explicit:
 no `Access-Control-Allow-*` headers are ever emitted, and a foreign origin gets `403`.
 
-Re-checked and confirmed as written: no authentication (any caller is the demo user), the login
-form never verifies a password, ownership filters exist in the data layer but are bypassed by
-the constant user id, the 4,000-character cap is exact at the boundary, the 11th draft in a
-minute is rejected, model output is validated against the database, and no key exists in git
-history. The full table is in `docs/security-analysis.md` ("Verification log").
+Re-checked on this branch and confirmed as written: there is still no authentication — whoever
+sends `x-student-id: N` acts as student N, and login resolves a profile from a username with no
+password anywhere in the schema; anonymous calls get `401` and unknown ids get `401`; the
+ownership filters in the data layer now do real work because the id is per request;
+the 4,000-character cap is exact at the boundary; the 10th draft in a minute is rejected; model
+output is validated against the database; and no key exists in git history. The full table is in
+`docs/security-analysis.md` ("Verification log").
 
 What this did not test: a live Gemini call (no key on this machine), so prompt injection is
 verified at the output boundary and by unit test only, not end to end against the model.
@@ -129,11 +151,22 @@ items from earlier sprints (#1, #4) were not planned and are excluded.
 | 15 Nov (start) | — | 7 |
 | 17 Nov | #5 walkthrough merged | 6 |
 | 4 Dec | #6, #11, #12, #13, #15 | 1 (#14 carried to the next sprint) |
+| 7 Dec | — (branch merged with `main`; no issues closed) | 1 (#14) |
 
 The flat middle is the honest part: no issues were closed between 17 November and 4 December.
+The same is true of 5–7 December, which went into merging `main` into this branch and re-running
+every check; the chart ends flat at 1 because #14 is still open.
 
 ## AI assistance
 
 The security analysis and this document were drafted with an AI assistant and then checked
 against the repository and a running instance. Every code change in the sprint was verified
 with the commands quoted above; anything not reproducible was removed rather than kept.
+
+What the assistant did: drafted the concern list, suggested the loopback bind and the origin
+allowlist, and wrote the first version of these documents. What we did: chose the SQLite schema
+and its migrations, decided to scope every query by `userId` instead of keeping one demo user,
+built the profile and resume flows, wrote the tests, and re-ran every command in this document
+ourselves on this branch. Where the first draft was wrong, it was corrected rather than kept —
+the version of the analysis written against `main` claimed every request was served as user 1,
+which stopped being true once the demo-user constant was removed.
