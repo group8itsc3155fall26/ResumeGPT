@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   CLASS_STANDINGS,
   SESSION_KEY,
@@ -28,6 +29,7 @@ import {
   type CanvasCourse,
 } from "./data/canvasCatalog";
 import { buildDraft } from "./lib/resumeBullets";
+import Walkthrough from "./Walkthrough";
 
 type Section = "Profile" | "Resume" | "Projects" | "Canvas";
 type AuthMode = "login" | "create";
@@ -42,7 +44,7 @@ type Draft = {
 const DEFAULT_SKILLS = ["React", "TypeScript", "Java", "SQL", "Communication", "Leadership"];
 
 function App() {
-  const [section, setSection] = useState<Section>("Profile");
+  const [section, setSection] = useState<Section>("Resume");
   const [student, setStudent] = useState<Student | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -52,6 +54,32 @@ function App() {
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [workspaceError, setWorkspaceError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const tourButtonSlot = useRef<HTMLButtonElement>(null);
+  const [tourButtonRect, setTourButtonRect] = useState<DOMRect | null>(null);
+
+  // Open the tour once, on the first visit after signing in.
+  useEffect(() => {
+    if (student && !authMode && !window.localStorage.getItem("hasSeenWalkthrough")) {
+      setWalkthroughOpen(true);
+    }
+  }, [student, authMode]);
+
+  // Keep the real "Take the tour" button aligned with its hidden in-flow placeholder.
+  useLayoutEffect(() => {
+    const updatePosition = () => {
+      const rect = tourButtonSlot.current?.getBoundingClientRect();
+      if (rect) setTourButtonRect(rect);
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [section, authMode]);
 
   const [modal, setModal] = useState<Modal>(null);
   const [projectTitle, setProjectTitle] = useState("");
@@ -154,7 +182,7 @@ function App() {
     setActiveStudent(profile.id);
     setStudent(profile);
     setAuthMode(null);
-    setSection("Profile");
+    setSection("Resume");
     setNotice(`Signed in as ${profile.name}.`);
   };
 
@@ -416,6 +444,7 @@ function App() {
             <button
               aria-current={section === item ? "page" : undefined}
               className={`nav-item ${section === item ? "active" : ""}`}
+              id={item === "Projects" ? "projects-nav" : item === "Resume" ? "resume-nav" : undefined}
               key={item}
               onClick={() => {
                 setSection(item);
@@ -429,6 +458,16 @@ function App() {
         <div className="top-actions">
           <button className="extension-badge" onClick={() => setSection("Canvas")}>
             Test-Canvas-Extension
+          </button>
+          <button
+            className="tour-launch tour-launch-slot"
+            aria-hidden="true"
+            ref={tourButtonSlot}
+            style={{ visibility: "hidden" }}
+            tabIndex={-1}
+            type="button"
+          >
+            Take the tour
           </button>
           <button className="logout-button" onClick={logout}>
             Log out
@@ -715,6 +754,31 @@ function App() {
           </section>
         </div>
       )}
+      <Walkthrough
+        open={walkthroughOpen}
+        onClose={() => setWalkthroughOpen(false)}
+        onSectionChange={setSection}
+      />
+      {tourButtonRect &&
+        createPortal(
+          <button
+            className="tour-launch tour-launch-portal"
+            onClick={() => {
+              setSection("Profile");
+              setWalkthroughOpen(true);
+            }}
+            style={{
+              left: tourButtonRect.left,
+              top: tourButtonRect.top,
+              width: tourButtonRect.width,
+              height: tourButtonRect.height,
+            }}
+            type="button"
+          >
+            Take the tour
+          </button>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -943,7 +1007,7 @@ function ProfilePage({
       <Notice message={notice} onDismiss={onDismissNotice} />
       <div className="dashboard-grid">
         <div className="dashboard-main">
-          <section className="surface-card recent-card">
+          <section className="surface-card recent-card" id="recent-resumes">
             <SectionHeading
               eyebrow="RESUME LIBRARY"
               title="Recent resumes"
@@ -972,7 +1036,7 @@ function ProfilePage({
               )}
             </div>
           </section>
-          <section className="surface-card recent-card projects-preview">
+          <section className="surface-card recent-card projects-preview" id="recent-projects">
             <SectionHeading
               eyebrow="SYNCED COURSEWORK"
               title="Recent projects"
@@ -997,7 +1061,7 @@ function ProfilePage({
             </div>
           </section>
         </div>
-        <aside className="profile-card">
+        <aside className="profile-card" id="about-you-card">
           <div className="avatar">
             <span />
           </div>
@@ -1077,7 +1141,7 @@ function ResumePage({
       </div>
       <Notice message={notice} onDismiss={onDismissNotice} />
       <div className="resume-studio">
-        <aside className="skills-panel">
+        <aside className="skills-panel" id="resume-skills">
           <div>
             <p className="eyebrow">YOUR PROFILE</p>
             <h2>Choose skills</h2>
@@ -1138,6 +1202,7 @@ function ResumePage({
           <form className="composer" onSubmit={onSubmit}>
             <textarea
               aria-label="Describe your target role"
+              id="resume-role-description"
               onChange={(event) => onRoleChange(event.target.value)}
               placeholder="Describe the role you want to target..."
               rows={3}
@@ -1145,7 +1210,7 @@ function ResumePage({
             />
             <div className="composer-footer">
               <span>{selectedSkills.length} skills selected</span>
-              <button className="primary-button" disabled={generating} type="submit">
+              <button className="primary-button" disabled={generating} id="generate-resume-button" type="submit">
                 {generating ? "Drafting…" : "Generate resume"} <span aria-hidden="true">→</span>
               </button>
             </div>
@@ -1268,7 +1333,7 @@ function ProjectsPage({
             <br className="desktop-break" /> can turn your experience into stronger resume bullets.
           </p>
         </div>
-        <div className="hero-actions">
+        <div className="hero-actions" id="project-actions">
           <button className="secondary-button" onClick={onImport}>
             Import from Canvas
           </button>
@@ -1283,7 +1348,7 @@ function ProjectsPage({
         <div className="library-count">
           {projects.length} {projects.length === 1 ? "project" : "projects"}
         </div>
-        <div className="filter-bar">
+        <div className="filter-bar" id="project-filters">
           <label className="search-field">
             <span aria-hidden="true" className="search-icon" />
             <input

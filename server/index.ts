@@ -9,6 +9,8 @@ import {
 } from "../src/server/db";
 import { createProject, deleteProject, listProjects } from "../src/server/projects";
 import { AiError } from "../src/server/resumeDraft";
+import { createRateLimiter } from "../src/server/rateLimit";
+import { DEFAULT_ORIGINS, apiGuard } from "../src/server/security";
 import {
   createResume,
   deleteResume,
@@ -26,6 +28,13 @@ if (existsSync(".env") && loadEnvFile) loadEnvFile.call(process, ".env");
 const app = express();
 app.use(express.json());
 
+// Extra origins for testing from another device, e.g. ALLOWED_ORIGINS="http://192.168.0.50:8443".
+const extraOrigins = (process.env.ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use("/api", apiGuard([...DEFAULT_ORIGINS, ...extraOrigins]));
+
 /**
  * Prototype session: the browser sends the student id it received from /api/auth,
  * and every query below is scoped to that id. Replacing this with a signed session
@@ -41,6 +50,9 @@ async function currentStudent(req: Request): Promise<Student> {
   }
   return getStudent(id);
 }
+
+// A draft costs a Gemini call and a database write, so cap drafts per client per minute.
+const allowGenerate = createRateLimiter(10, 60_000);
 
 const idFrom = (value: string) => {
   const id = Number(value);
@@ -99,6 +111,10 @@ app.post("/api/resumes", async (req, res) => {
 // Gemini draft; throws AiError (502/503) when the key is missing or the model fails.
 app.post("/api/resumes/generate", async (req, res) => {
   const student = await currentStudent(req);
+  if (!allowGenerate(req.ip ?? "unknown")) {
+    res.status(429).json({ error: "Too many resume drafts. Wait a minute and try again." });
+    return;
+  }
   res.status(201).json(
     await generateResume({ userId: student.id, prompt: req.body?.prompt, skills: req.body?.skills }),
   );
@@ -147,4 +163,5 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 const port = Number(process.env.API_PORT ?? 3001);
-app.listen(port, () => console.log(`ResumeGPT API listening on http://localhost:${port}`));
+// Loopback only: the API has no authentication yet, and Vite proxies /api from this machine.
+app.listen(port, "127.0.0.1", () => console.log(`ResumeGPT API listening on http://127.0.0.1:${port}`));

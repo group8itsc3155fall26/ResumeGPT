@@ -19,14 +19,18 @@ git clone git@github.com:group8itsc3155fall26/ResumeGPT.git
 cd ResumeGPT
 npx pnpm@10 install
 cp .env.example .env             # placeholders only; real values stay local
+                                 # then add your Gemini key: see "Gemini API key" below
 npx prisma migrate deploy        # builds your local dev.db from committed migrations
 npx tsx prisma/seed.ts           # demo student, 4 projects, 2 resumes
-npx tsx server/index.ts          # data API on http://localhost:3001
+npx tsx server/index.ts          # data API on http://127.0.0.1:3001
 npx vite                         # UI on http://localhost:8443 (second terminal)
 ```
 
-Verify the API: `curl -H "x-student-id: 1" http://localhost:3001/api/projects`
-returns a JSON array. Full details: **docs/database-setup.md**.
+Open http://localhost:8443. Verify the API: `curl -H "x-student-id: 1" http://localhost:3001/api/projects`
+returns a JSON array. Full details and the team verification table: **docs/database-setup.md**.
+
+> The resume generator needs `GEMINI_API_KEY` in your local `.env`; without it
+> `POST /api/resumes/generate` answers `503`.
 
 On the login screen, **Continue as Demo Student** signs you in with one click
 (creates the demo profile on a fresh database).
@@ -75,6 +79,29 @@ Every `/api` route except the auth ones requires the prototype session header
 | PATCH  | `/api/resumes/:id`    | Update title and/or bullets      |
 | DELETE | `/api/resumes/:id`    | Delete a resume                  |
 
+## Security
+
+The Sprint 3 analysis (McCumber's Cube, six concerns with evidence) is in
+**docs/security-analysis.md**; the sprint write-up is **docs/sprint-3.md**.
+
+In place now:
+
+- The data API listens on `127.0.0.1`, and so does the Vite dev server. Open
+  http://localhost:8443 as usual; another device on the network can no longer read your
+  projects, not even through the dev server's `/api` proxy.
+- The API refuses calls from a foreign `Origin` (`403`) and sends `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy` and `Cache-Control: no-store`.
+- Text fields are capped at 4,000 characters; longer input is rejected with `400`.
+- `POST /api/resumes/generate` allows 10 drafts per client per minute, then returns `429`.
+
+Testing from a phone or another machine? Start the API, then set
+`ALLOWED_ORIGINS="http://<your-ip>:8443"` in `.env` and start the dev server with
+`FIGMA_DEV_SERVER_HOST=0.0.0.0 pnpm dev`. Both are opt-in; the defaults stay closed.
+
+Still open (issue #14): there is **no real authentication** — every request is served as
+the seeded demo user, and the login form does not check a password. Do not put anything
+sensitive in the database until #14 lands.
+
 ## Repository layout
 
 ```
@@ -82,7 +109,9 @@ src/            React app (App.tsx, api client, mock Canvas catalog, bullet gene
 src/server/     Data-access layer (Prisma queries + validation)
 server/         Express API
 prisma/         schema.prisma, migrations/, seed.ts (dev.db is local, git-ignored)
-docs/           database-setup.md, ai-design-review.md, uml/
+docs/           database-setup.md, ai-design-review.md, security-analysis.md,
+                sprint-3.md, sprint-3-burndown.svg
+docs/uml/       class-diagram.puml/.svg, sequence-diagram.puml/.svg
 tests/          Vitest suites (shared prisma/test.db, built once in global-setup)
 ```
 
@@ -92,3 +121,27 @@ tests/          Vitest suites (shared prisma/test.db, built once in global-setup
 - Schema changes go through `npx prisma migrate dev --name <change>` so the
   committed migration folder stays the single source of truth for everyone.
 - The session header is a prototype convenience, not authentication.
+
+## One-paste setup prompt for an AI assistant
+
+If you'd rather have Copilot/another model do the setup, paste this:
+
+```
+I'm setting up the ResumeGPT project at this repo root (React 19 + Vite +
+TypeScript, pnpm, SQLite via Prisma, Express data API). Do exactly this and
+nothing else:
+1. Run `pnpm install`.
+2. If .env does not exist, copy .env.example to .env (placeholders are fine
+   for SQLite: DATABASE_URL="file:./dev.db").
+3. Run `npx prisma migrate dev` to build my local database from the committed
+   migrations in prisma/migrations/. Do not edit prisma/schema.prisma.
+4. Run `npx tsx --env-file=.env prisma/seed.ts` to load sample data.
+5. Start `npx tsx server/index.ts` (API on :3001) in the background.
+6. Verify: `curl http://localhost:3001/api/projects` returns a JSON array.
+   Also run `pnpm test` and `pnpm lint` — both must pass.
+7. Do not create, request, or paste a Gemini API key. Tell me to add my own
+   GEMINI_API_KEY to .env (see the README's "Gemini API key" section) and
+   restart the API.
+Report each command's exit code. Do not commit or push anything, do not
+create new files, and do not modify docs/ or prisma/.
+```
