@@ -112,7 +112,7 @@ src/server/     Data-access layer (Prisma queries + validation)
 server/         Express API
 prisma/         schema.prisma, migrations/, seed.ts (dev.db is local, git-ignored)
 docs/           database-setup.md, ai-design-review.md, security-analysis.md,
-                sprint-3.md, sprint-3-burndown.svg
+                sprint-3.md, sprint-3-burndown.svg, qa-sprint3.md
 docs/uml/       class-diagram.puml/.svg, sequence-diagram.puml/.svg
 tests/          Vitest suites (shared prisma/test.db, built once in global-setup)
 ```
