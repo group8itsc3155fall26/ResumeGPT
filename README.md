@@ -49,6 +49,10 @@ On the login screen, **Continue as Demo Student** signs you in with one click
   Every bullet carries a **source badge** (`Source: ITSC 3155 — Team Sprint
   Project`) and can be edited or removed before it is saved. Saved resumes can be
   reopened, edited, and deleted.
+- **Resume export** — **Export** on any saved resume opens the browser's print
+  dialog; choose *Save as PDF*. The printed sheet carries your name, major,
+  college, class standing, the skills list and one section per project (AI
+  drafts), or the bullet list with source badges (hand-built resumes).
 
 ## Scripts
 

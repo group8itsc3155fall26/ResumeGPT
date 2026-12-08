@@ -36,6 +36,7 @@ AI assistance is disclosed at the end of this document, as the course requires.
 | Student profiles, per-student scoping, persisted resume bullets with source badges | `92e3b42`, `22d4d68`; `src/server/users.ts`, `src/api.ts`, `src/lib/resumeBullets.ts` | Done, covered by `tests/users.test.ts` |
 | Student-profiles migration rebuilt so it applies to an existing `dev.db` | `0b348f2`, `prisma/migrations/20261116090000_student_profiles_and_traceable_bullets/` | Done, verified on a database at the previous migration |
 | Sprint 3 QA pass: 14 user flows, scripted security sweep, seven findings filed | `f5b5569`, `docs/qa-sprint3.md` | Done, findings are #16–#22 |
+| Resume export to PDF (print sheet, Export action in the resume library) | `0e68620`, `src/App.tsx`, `src/index.css` | Done, verified by rendering the print output |
 | `main` merged into this branch (walkthrough, security patches, Sprint 3 docs) | `4ce52eb` | Done, all checks green |
 | Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
@@ -60,6 +61,15 @@ POST /api/projects (4,001 chars)            → 400 "Project description must be
 POST /api/resumes/generate ×12              → 9 × 503 (no key locally), then 429 "Too many resume drafts…"
 POST → GET → DELETE project                 → 201, listed, 204; count back to the 4 seed rows
 ```
+
+Resume export was verified against the running app, not just by reading the code: the print output
+was rendered headlessly (`Page.printToPDF`, which applies the same `@media print` rules the print
+dialog uses) for both resume shapes — an AI draft with a skills list and two project sections, and a
+hand-built resume with three bullets — and produced one page each with the student's name, major,
+college, class standing, the skills/projects, and no app chrome (nav, buttons, walkthrough overlay).
+Two defects were found and fixed while doing it: the walkthrough portal printed over the resume, and
+the shell's `min-height: 100vh` plus `zoom` pushed an empty second page. Export has no unit test —
+the repo has no component-test harness — so the rendered print output above is the evidence.
 
 Work in progress at the close: none. Nothing was half-merged or left behind a flag; the items that
 are not done (#14 authentication, #23 Canvas removal) were never started, and §4a records them as
