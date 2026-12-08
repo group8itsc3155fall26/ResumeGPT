@@ -5,15 +5,16 @@ Window: 15 November – 7 December 2026. Releases: `v0.2.0-sprint2` (previous) a
 Full security analysis: [security-analysis.md](security-analysis.md) — written against this
 branch, re-verified 8 December 2026 on `main` at `5e0a330`.
 QA and security pass: [qa-sprint3.md](qa-sprint3.md).
-Backlog and progress evidence: GitHub issues #5, #6, #11–#15, #24–#25 on the `Sprint 3` milestone.
+Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3` milestone, the
+[project board](https://github.com/orgs/group8itsc3155fall26/projects/1), and §7–§8 below.
 
 ## Deliverables map
 
 | Rubric deliverable | Pts | Evidence | Issues |
 |---|---|---|---|
 | 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
-| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl; per-member contributions in §8 | #12, #14, #15, #25 |
-| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities; [project board](https://github.com/orgs/group8itsc3155fall26/projects/1) with 19 items in Done / In Progress / Todo columns | #13, #24 |
+| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl; per-member contributions in §8 | #12, #14, #15 |
+| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities; [project board](https://github.com/orgs/group8itsc3155fall26/projects/1) with 17 issues in Done and Todo columns | #13 |
 | 4. Sprint documentation | 20 | This document | #13 |
 
 AI assistance is disclosed at the end of this document, as the course requires.
@@ -193,8 +194,7 @@ change that closes it.
 | Unknown `/api` routes return Express HTML (reproduced 8 Dec: `Cannot GET /api/…`) | A JSON client receives HTML and fails to parse it | A JSON 404 handler mounted after the routes plus a JSON error handler | #22 |
 | The rate limiter keeps counters in one process and, on loopback, sees one client address | Limits reset on restart and do not apply across instances | Move the counters into a shared store (a SQLite table is enough at this scale) keyed on the session id once #14 lands; one process is the correct scope until then | — |
 | 11 dependency advisories (5 high, 5 moderate, 1 low) | Supply-chain exposure | `pnpm update` the flagged packages (`vite` 8.0.5 and the transitive ones), re-run test / lint / `tsc` / build, and enable Dependabot | #21 |
-| The GitHub Project board was not updated for this sprint | Scrum evidence is incomplete | `gh auth refresh -s project,read:project`, then move #5, #6, #11–#13, #15 to Done and #14, #16–#25 to Backlog, matching the table in §7 | #24 |
-| The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | §8 lists each member's commits and PRs with links; @amart218-art still has no in-window commit, which is the open half of #25 | #25 |
+| The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | §8 lists each member's commits and PRs with links; @amart218-art still has no in-window commit, which is the gap §8 states | — |
 
 ## 5. Next steps
 
@@ -239,9 +239,9 @@ verified at the output boundary and by unit test only, not end to end against th
 ## 7. Sprint backlog and priorities
 
 Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
-carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #24, #25) and
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15) and
 **Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
-linked to the repository and holds 19 items; its default view is a table, and a board layout is one
+linked to the repository and holds 17 issues; its default view is a table, and a board layout is one
 click in the UI because the Projects v2 API does not expose view creation.
 
 | Column | Issue | Work | Owner |
@@ -252,8 +252,6 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Done | #12 | API hardening: loopback bind, text cap, draft limit | Austin |
 | Done | #13 | Sprint documentation and burndown | Austin |
 | Done | #15 | Origin allowlist and security headers | Austin |
-| Done | #24 | Board, sprint backlog and priorities | Austin |
-| Done | #25 | Contribution evidence (this document, §8) | Austin |
 | Backlog | #14 | Real authentication: password hash, session cookie | Austin |
 | Backlog | #19 | Profile creation is unauthenticated and unthrottled | unassigned |
 | Backlog | #20 | Login enumerates usernames and returns profile PII | Austin |
@@ -297,7 +295,8 @@ in conversation and merged by its author, which the repository shows and this do
 pretend otherwise.
 
 Gaps, stated rather than hidden: @amart218-art has no commit or reviewed PR inside the window, so
-#25's first checkbox is not met by all five members. Zeke's and Jarrelle's commits carry no `Closes
+the first requirement — every member with a commit or reviewed PR in the sprint — is not met by all
+five members. Zeke's and Jarrelle's commits carry no `Closes
 #N` trailer; the issue links in the table come from the pull request and the sprint notes, not from
 the commit messages. Austin's last two commits (`198f413`, `5e0a330`) are dated 8 December, after
 the window closed, and are the rubric-to-issue mapping and the setup fixes.
@@ -318,9 +317,9 @@ items from earlier sprints (#1, #4) were not planned and are excluded.
 
 The flat middle is the honest part: no issues were closed between 17 November and 4 December.
 The same is true of 5–7 December, which went into merging `main` into this branch and re-running
-every check; the chart ends flat at 1 because #14 is still open. Issues #24 and #25 were filed on
-8 December to map the rubric's scrum rows to work, after the window closed, so they are not part of
-this scope.
+every check; the chart ends flat at 1 because #14 is still open. The scrum-mapping work — board,
+backlog table, contribution table — was done on 8 December, after the window closed, so it is not
+part of this scope.
 
 ## AI assistance
 
