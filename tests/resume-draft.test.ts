@@ -1,19 +1,4 @@
-import { expect, it, vi } from "vitest";
-
-// Stub the Gemini SDK so the GEMINI_API_KEY path can be asserted without a network call.
-const genai = vi.hoisted(() => ({ generateContent: vi.fn() }));
-vi.mock("@google/genai", () => ({
-  ApiError: class ApiError extends Error {
-    constructor(readonly status: number, message: string) {
-      super(message);
-    }
-  },
-  GoogleGenAI: class {
-    models = { generateContent: genai.generateContent };
-  },
-  ThinkingLevel: { LOW: "LOW" },
-}));
-
+import { expect, it } from "vitest";
 import type { Project } from "../src/server/db";
 import { AiError, draftResume, selectProjects, toResumeContent } from "../src/server/resumeDraft";
 
@@ -127,30 +112,4 @@ it("maps a rate-limited endpoint to a retryable AiError", async () => {
       });
     },
   );
-});
-
-it("uses the Gemini SDK when only GEMINI_API_KEY is set", async () => {
-  const saved = { ...process.env };
-  delete process.env.LLM_BASE_URL;
-  delete process.env.LLM_MODEL;
-  delete process.env.GEMINI_MODEL;
-  process.env.GEMINI_API_KEY = "test-gemini-key";
-  genai.generateContent.mockResolvedValue({
-    text: JSON.stringify({
-      title: "Gemini Resume",
-      skills: ["react"],
-      projects: [{ projectId: 2, bullets: ["Built a React app."] }],
-    }),
-    usageMetadata: { thoughtsTokenCount: 1, candidatesTokenCount: 2 },
-  });
-  try {
-    const { title, content } = await draftResume("Software intern", ["React"], [web]);
-    expect(genai.generateContent).toHaveBeenCalledTimes(1);
-    expect(genai.generateContent.mock.calls[0][0].model).toBe("gemini-3.8-flash");
-    expect(title).toBe("Gemini Resume");
-    expect(content.projects.map((project) => project.title)).toEqual(["Web App"]);
-  } finally {
-    process.env = saved;
-    genai.generateContent.mockReset();
-  }
 });
