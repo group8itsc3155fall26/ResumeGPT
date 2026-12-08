@@ -107,11 +107,14 @@ worker's self-report is not evidence — every claim above has a command behind 
 
 ## 5. Next steps
 
-1. #14 — replace the demo user with password hashing and a session cookie (unblocks every
+1. #23 — remove the Canvas extension and the mock coursework import. Coursework (assignment
+   text, rubrics, submissions) is the student's and the school's IP, so it cannot ship; the
+   demo names this, and the removal is the first task after it.
+2. #14 — replace the demo user with password hashing and a session cookie (unblocks every
    other access-control question, and the SameSite flag that goes with it).
-2. #1 — new-project form: dropdown for project type so school details are optional.
-3. #4 — shareable project links (needs an unguessable token, not a sequential id).
-4. Keep the burndown honest: close issues when the work lands, not when the sprint ends.
+3. #1 — new-project form: dropdown for project type so school details are optional.
+4. #4 — shareable project links (needs an unguessable token, not a sequential id).
+5. Keep the burndown honest: close issues when the work lands, not when the sprint ends.
 
 ## 6. Verification after the release
 
