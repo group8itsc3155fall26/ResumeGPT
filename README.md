@@ -20,8 +20,9 @@ cd ResumeGPT
 npx pnpm@10 install
 cp .env.example .env             # placeholders only; real values stay local
                                  # then add your Gemini key: see "Gemini API key" below
+npx prisma generate              # the client is not built by install
 npx prisma migrate deploy        # builds your local dev.db from committed migrations
-npx tsx prisma/seed.ts           # demo student, 4 projects, 2 resumes
+npx tsx --env-file=.env prisma/seed.ts   # demo student, 4 projects, 2 resumes
 npx tsx server/index.ts          # data API on http://127.0.0.1:3001
 npx vite                         # UI on http://localhost:8443 (second terminal)
 ```
@@ -135,7 +136,7 @@ nothing else:
 1. Run `pnpm install`.
 2. If .env does not exist, copy .env.example to .env (placeholders are fine
    for SQLite: DATABASE_URL="file:./dev.db").
-3. Run `npx prisma migrate dev` to build my local database from the committed
+3. Run `npx prisma generate`, then `npx prisma migrate dev` to build my local database from the committed
    migrations in prisma/migrations/. Do not edit prisma/schema.prisma.
 4. Run `npx tsx --env-file=.env prisma/seed.ts` to load sample data.
 5. Start `npx tsx server/index.ts` (API on :3001) in the background.

@@ -3,7 +3,18 @@
 Window: 15 November – 7 December 2026. Previous release: `v0.2.0-sprint2`.
 Full security analysis: [security-analysis.md](security-analysis.md) — written against this
 branch, re-verified 7 December 2026 on `rells-branch` at `4ce52eb`.
-Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3` milestone.
+Backlog and progress evidence: GitHub issues #5, #6, #11–#15, #24–#25 on the `Sprint 3` milestone.
+
+## Deliverables map
+
+| Rubric deliverable | Pts | Evidence | Issues |
+|---|---|---|---|
+| 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
+| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl | #12, #14, #15, #25 |
+| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities | #13, #24 |
+| 4. Sprint documentation | 20 | This document | #13 |
+
+AI assistance is disclosed at the end of this document, as the course requires.
 
 ## 1. Implementation progress
 
