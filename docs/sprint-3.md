@@ -17,7 +17,7 @@ Submissions: [repository](https://github.com/group8itsc3155fall26/ResumeGPT) ·
 | Rubric deliverable | Pts | Evidence | Issues |
 |---|---|---|---|
 | 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
-| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl; per-member contributions in §8 | #12, #14, #15 |
+| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl (§1), setup verified on a clean clone (§1a), per-member contributions (§8) | #12, #15 |
 | 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities; [project board](https://github.com/orgs/group8itsc3155fall26/projects/1) with 17 issues in Done and Todo columns | #13 |
 | 4. Sprint documentation | 20 | This document | #13 |
 
