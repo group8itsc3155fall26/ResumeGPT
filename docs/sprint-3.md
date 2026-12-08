@@ -8,6 +8,10 @@ QA and security pass: [qa-sprint3.md](qa-sprint3.md).
 Backlog and progress evidence: GitHub issues #5, #6, #11–#15 on the `Sprint 3` milestone, the
 [project board](https://github.com/orgs/group8itsc3155fall26/projects/1), and §7–§8 below.
 
+Submissions: [repository](https://github.com/group8itsc3155fall26/ResumeGPT) ·
+[release v0.3.0-sprint3](https://github.com/group8itsc3155fall26/ResumeGPT/releases/tag/v0.3.0-sprint3) ·
+[project board](https://github.com/orgs/group8itsc3155fall26/projects/1) · this document.
+
 ## Deliverables map
 
 | Rubric deliverable | Pts | Evidence | Issues |
@@ -56,6 +60,10 @@ POST /api/projects (4,001 chars)            → 400 "Project description must be
 POST /api/resumes/generate ×12              → 9 × 503 (no key locally), then 429 "Too many resume drafts…"
 POST → GET → DELETE project                 → 201, listed, 204; count back to the 4 seed rows
 ```
+
+Work in progress at the close: none. Nothing was half-merged or left behind a flag; the items that
+are not done (#14 authentication, #23 Canvas removal) were never started, and §4a records them as
+limitations rather than as partial features.
 
 ## 1a. Setup and running it
 
@@ -253,13 +261,13 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Done | #13 | Sprint documentation and burndown | Austin |
 | Done | #15 | Origin allowlist and security headers | Austin |
 | Backlog | #14 | Real authentication: password hash, session cookie | Austin |
-| Backlog | #19 | Profile creation is unauthenticated and unthrottled | unassigned |
+| Backlog | #19 | Profile creation is unauthenticated and unthrottled | Austin |
 | Backlog | #20 | Login enumerates usernames and returns profile PII | Austin |
-| Backlog | #16 | Delete is instant and irreversible | unassigned |
-| Backlog | #17 | First-run tour overrides the Resume landing page | unassigned |
-| Backlog | #18 | Empty username shows the character-rule error | unassigned |
+| Backlog | #16 | Delete is instant and irreversible | Austin |
+| Backlog | #17 | First-run tour overrides the Resume landing page | Austin |
+| Backlog | #18 | Empty username shows the character-rule error | Austin |
 | Backlog | #21 | Dependency advisories (vite and transitive) | Austin |
-| Backlog | #22 | Unknown `/api` route returns HTML | unassigned |
+| Backlog | #22 | Unknown `/api` route returns HTML | Austin |
 | Outstanding | #23 | Remove the Canvas extension and the mock coursework import | unassigned |
 
 Priority order, and why: **#14 first** — it is the only item that turns the identity header into a
@@ -273,7 +281,8 @@ delivered app rather than as work for a later sprint.
 The `Sprint 3` milestone is open only for #14, which stays the highest-priority backlog item: there
 is no later sprint to carry it into, so it is a known limitation of what was delivered. Issues
 #16–#22 were filed on 7 December by the QA pass, not planned at the start, which is why they sit in
-the backlog rather than in the burndown.
+the backlog rather than in the burndown. An assignee on a backlog row means the person who filed it
+and will pick it up — nothing below Done is in progress.
 
 ## 8. Individual contributions
 
@@ -296,10 +305,10 @@ pretend otherwise.
 
 Gaps, stated rather than hidden: @amart218-art has no commit or reviewed PR inside the window, so
 the first requirement — every member with a commit or reviewed PR in the sprint — is not met by all
-five members. Zeke's and Jarrelle's commits carry no `Closes
-#N` trailer; the issue links in the table come from the pull request and the sprint notes, not from
-the commit messages. Austin's last two commits (`198f413`, `5e0a330`) are dated 8 December, after
-the window closed, and are the rubric-to-issue mapping and the setup fixes.
+five members. Zeke's and Jarrelle's commits carry no `Closes #N` trailer; the issue links in the
+table come from the pull request and the sprint notes, not from the commit messages. Austin's last
+two commits (`198f413`, `5e0a330`) are dated 8 December, after the window closed, and are the
+rubric-to-issue mapping and the setup fixes.
 
 ## Burndown
 
