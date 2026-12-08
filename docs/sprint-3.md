@@ -198,9 +198,12 @@ change that closes it.
 
 ## 5. Next steps
 
+Sprint 3 is the last sprint in the course, so this is not a plan for a later sprint: it is what
+remains undone in the delivered app, in priority order, and it is what §4a records as limitations.
+
 1. #23 — remove the Canvas extension and the mock coursework import. Coursework (assignment
    text, rubrics, submissions) is the student's and the school's IP, so it cannot ship; the
-   demo names this, and the removal is the first task after it.
+   demo names this, and it is the highest-priority item that has not landed.
 2. #14 — replace the demo user with password hashing and a session cookie (unblocks every
    other access-control question, and the SameSite flag that goes with it).
 3. #1 — new-project form: dropdown for project type so school details are optional.
@@ -259,18 +262,20 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Backlog | #18 | Empty username shows the character-rule error | unassigned |
 | Backlog | #21 | Dependency advisories (vite and transitive) | Austin |
 | Backlog | #22 | Unknown `/api` route returns HTML | unassigned |
-| Next sprint | #23 | Remove the Canvas extension and the mock coursework import | unassigned |
+| Outstanding | #23 | Remove the Canvas extension and the mock coursework import | unassigned |
 
 Priority order, and why: **#14 first** — it is the only item that turns the identity header into a
 real session, and it unblocks the `SameSite` cookie and the limiter keyed on a session id.
 **Then #19 and #20**, both authentication-adjacent and cheap once #14 exists. **Then #16–#18**,
 UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#23 is not Sprint 3
-work**: the Canvas extension is coursework IP, so removing it is the first task of the next sprint,
-not a change to land inside a closed window.
+work**: the Canvas extension is coursework IP, so its removal is outstanding, not landed. Sprint 3
+is the last sprint in the course, so everything below Done is recorded as a limitation of the
+delivered app rather than as work for a later sprint.
 
-The `Sprint 3` milestone stays open until #25 closes; #14 stays open as the top item of the next
-sprint. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which is
-why they sit in the backlog rather than in the burndown.
+The `Sprint 3` milestone stays open until #25 closes. #14 stays open as the highest-priority
+backlog item: there is no later sprint to carry it into, so it is a known limitation of what was
+delivered. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which
+is why they sit in the backlog rather than in the burndown.
 
 ## 8. Individual contributions
 
@@ -308,7 +313,7 @@ items from earlier sprints (#1, #4) were not planned and are excluded.
 |---|---|---|
 | 15 Nov (start) | — | 7 |
 | 17 Nov | #5 walkthrough merged | 6 |
-| 4 Dec | #6, #11, #12, #13, #15 | 1 (#14 carried to the next sprint) |
+| 4 Dec | #6, #11, #12, #13, #15 | 1 (#14 not done; still open) |
 | 7 Dec | — (branch merged with `main`; no issues closed) | 1 (#14) |
 
 The flat middle is the honest part: no issues were closed between 17 November and 4 December.
