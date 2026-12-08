@@ -48,6 +48,53 @@ POST /api/resumes/generate ×12              → 9 × 503 (no key locally), then
 POST → GET → DELETE project                 → 201, listed, 204; count back to the 4 seed rows
 ```
 
+## Setup and running it
+
+Verified on a fresh clone of `main` at `5e0a330` on 8 December 2026: migrations applied to an
+empty database, the seed created 4 projects and 2 resumes, tests ran 5 files / 16 passing, lint and
+`tsc` were clean, the build succeeded, and every check below returned the status code stated.
+
+Prerequisites: Node 20.6+ (the API reads `.env` with `process.loadEnvFile`), pnpm 10, git. No
+database server — the database is the file `prisma/dev.db`.
+
+```bash
+git clone git@github.com:group8itsc3155fall26/ResumeGPT.git
+cd ResumeGPT
+pnpm install
+cp .env.example .env                     # placeholders are enough; no API key needed to run
+npx prisma generate                      # required on a fresh clone - install does not build the client
+npx prisma migrate deploy                # the three committed migrations
+npx tsx --env-file=.env prisma/seed.ts   # demo student, 4 projects, 2 resumes
+npx tsx server/index.ts                  # terminal 1 - data API on http://127.0.0.1:3001
+pnpm dev                                 # terminal 2 - UI on http://localhost:8443
+```
+
+Open http://localhost:8443 and press **Continue as Demo Student** (it creates the demo profile on a
+fresh database). The Resume tab is the landing page after sign-in.
+
+Verify the install:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/api/projects                      # 401 - no session
+curl -s -H 'x-student-id: 1' http://127.0.0.1:3001/api/projects | head -c 120                     # JSON array of 4 projects
+curl -s -o /dev/null -w '%{http_code}\n' -H 'x-student-id: 1' http://localhost:8443/api/projects  # 200 - through the dev proxy
+pnpm test && pnpm lint && npx tsc --noEmit && pnpm build                                         # 16 tests, clean, clean, built
+```
+
+Notes and the failures seen in practice:
+
+| Symptom | Cause and fix |
+|---|---|
+| `does not provide an export named 'PrismaClient'` | `npx prisma generate` was skipped — run it between install and seed |
+| `Environment variable not found: DATABASE_URL` | `tsx` does not read `.env` — keep `--env-file=.env`, or use `pnpm db:seed` |
+| `502` from `/api` in the UI | the API is not running, or not on 3001; the Vite proxy target is fixed to that port |
+| `EADDRINUSE :3001` | an older clone's server is still up — `lsof -nP -iTCP:3001 -sTCP:LISTEN`, then kill it |
+| Empty project list | the seed did not run — `npx tsx --env-file=.env prisma/seed.ts` |
+
+No `GEMINI_API_KEY` is required: `POST /api/resumes/generate` answers `503` without one and the UI
+falls back to a deterministic offline draft and says so. Windows users run the same commands in Git
+Bash or WSL; the commands assume a POSIX shell.
+
 ## 2. Technical challenges
 
 **The seed script silently depended on the shell.** `npx tsx prisma/seed.ts` fails with
@@ -115,6 +162,25 @@ What we learned: McCumber's Cube is useful as a checklist that forces "where" (s
 transmission, processing) to be answered separately from "what" (confidentiality, integrity,
 availability); the LAN exposure was only visible once we asked about transmission. And a
 worker's self-report is not evidence — every claim above has a command behind it.
+
+## Known limitations and how each one gets fixed
+
+Everything below is a real limitation of the tagged code, not a future feature; each row names the
+change that closes it.
+
+| Limitation | Impact | Fix | Issue |
+|---|---|---|---|
+| The Canvas extension and the mock coursework import still ship | Assignment text, rubrics and submissions are the student's and the school's IP | Delete `CanvasPage` and the `Test-Canvas-Extension` button, `public/canvas-assignment.html`, `src/data/canvasCatalog.ts` and the import flow, then re-seed with self-directed projects only | #23 |
+| No authentication — whoever sends `x-student-id: N` acts as student N | Anyone can read or change any student's data | Add `passwordHash` (Node's `crypto.scrypt`, no new dependency), verify it on login, issue a signed `httpOnly` `SameSite=Strict` cookie, resolve the student from that cookie, delete the header; HTTPS at the host ships in the same change | #14 |
+| Login reveals whether a username exists and returns profile PII | User enumeration | One generic "Invalid username or password" for both branches, hash-compare even when the username is unknown, return the profile only after a successful verify | #20 |
+| Profile creation is unauthenticated and unthrottled | Anyone can create profiles | Require a session or invite code and run the existing `createRateLimiter` on `POST /api/students` | #19 |
+| Deletes are instant and irreversible | A mis-click destroys a saved resume | Confirm step in the UI plus `deletedAt` on `Project` and `Resume`, with every query filtering `deletedAt: null` | #16 |
+| The first-run tour overrides the Resume landing page | Users land on the tour instead of their work | Store `tourSeen` on the student and auto-start the tour only while it is unset | #17 |
+| Unknown `/api` routes return Express HTML (reproduced 8 Dec: `Cannot GET /api/…`) | A JSON client receives HTML and fails to parse it | A JSON 404 handler mounted after the routes plus a JSON error handler | #22 |
+| The rate limiter keeps counters in one process and, on loopback, sees one client address | Limits reset on restart and do not apply across instances | Move the counters into a shared store (a SQLite table is enough at this scale) keyed on the session id once #14 lands; one process is the correct scope until then | — |
+| 11 dependency advisories (5 high, 5 moderate, 1 low) | Supply-chain exposure | `pnpm update` the flagged packages (`vite` 8.0.5 and the transitive ones), re-run test / lint / `tsc` / build, and enable Dependabot | #21 |
+| The GitHub Project board was not updated for this sprint | Scrum evidence is incomplete | `gh auth refresh -s project,read:project`, then place #14–#22 on the board with priorities; issues, milestone and assignees are current | #24 |
+| The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | Each member's commits and reviewed PRs listed with links, plus a contribution summary section in this document | #25 |
 
 ## 5. Next steps
 
