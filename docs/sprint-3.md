@@ -239,8 +239,8 @@ verified at the output boundary and by unit test only, not end to end against th
 ## 7. Sprint backlog and priorities
 
 Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
-carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #24), **In Progress**
-(#25) and **Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #24, #25) and
+**Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
 linked to the repository and holds 19 items; its default view is a table, and a board layout is one
 click in the UI because the Projects v2 API does not expose view creation.
 
@@ -253,7 +253,7 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Done | #13 | Sprint documentation and burndown | Austin |
 | Done | #15 | Origin allowlist and security headers | Austin |
 | Done | #24 | Board, sprint backlog and priorities | Austin |
-| In progress | #25 | Contribution evidence (this document, §8) | Austin |
+| Done | #25 | Contribution evidence (this document, §8) | Austin |
 | Backlog | #14 | Real authentication: password hash, session cookie | Austin |
 | Backlog | #19 | Profile creation is unauthenticated and unthrottled | unassigned |
 | Backlog | #20 | Login enumerates usernames and returns profile PII | Austin |
@@ -272,10 +272,10 @@ work**: the Canvas extension is coursework IP, so its removal is outstanding, no
 is the last sprint in the course, so everything below Done is recorded as a limitation of the
 delivered app rather than as work for a later sprint.
 
-The `Sprint 3` milestone stays open until #25 closes. #14 stays open as the highest-priority
-backlog item: there is no later sprint to carry it into, so it is a known limitation of what was
-delivered. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which
-is why they sit in the backlog rather than in the burndown.
+The `Sprint 3` milestone is open only for #14, which stays the highest-priority backlog item: there
+is no later sprint to carry it into, so it is a known limitation of what was delivered. Issues
+#16–#22 were filed on 7 December by the QA pass, not planned at the start, which is why they sit in
+the backlog rather than in the burndown.
 
 ## 8. Individual contributions
 
