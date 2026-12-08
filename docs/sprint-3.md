@@ -249,7 +249,7 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Done | #12 | API hardening: loopback bind, text cap, draft limit | Austin |
 | Done | #13 | Sprint documentation and burndown | Austin |
 | Done | #15 | Origin allowlist and security headers | Austin |
-| In progress | #24 | Board, sprint backlog and priorities | Austin |
+| Done | #24 | Board, sprint backlog and priorities | Austin |
 | In progress | #25 | Contribution evidence (this document, §8) | Austin |
 | Backlog | #14 | Real authentication: password hash, session cookie | Austin |
 | Backlog | #19 | Profile creation is unauthenticated and unthrottled | unassigned |
@@ -268,9 +268,9 @@ UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#2
 work**: the Canvas extension is coursework IP, so removing it is the first task of the next sprint,
 not a change to land inside a closed window.
 
-The `Sprint 3` milestone stays open until #24 and #25 close; #14 stays open as the top item of the
-next sprint. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which
-is why they sit in the backlog rather than in the burndown.
+The `Sprint 3` milestone stays open until #25 closes; #14 stays open as the top item of the next
+sprint. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which is
+why they sit in the backlog rather than in the burndown.
 
 ## 8. Individual contributions
 
