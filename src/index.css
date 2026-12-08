@@ -740,3 +740,31 @@ h1, h2, h3, p { margin-top: 0; }
   font-weight: 800;
 }
 .bullet-remove:hover { text-decoration: underline; }
+
+/* Resume export: the sheet is off-screen on the page and is the only thing @media print shows. */
+.resume-sheet { display: none; }
+
+@media print {
+  @page { margin: 0.75in; }
+  body { background: #fff; }
+  .app-shell { display: block; min-height: 0; zoom: 1; }
+  /* Portals (walkthrough, tour button) sit directly on <body>, next to #root. */
+  body > *:not(#root) { display: none !important; }
+  .app-shell > *:not(.resume-sheet) { display: none !important; }
+  .resume-sheet {
+    display: block;
+    color: #111;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .resume-sheet h1 { font-size: 20pt; margin: 0 0 2pt; }
+  .resume-sheet h2 { font-size: 13pt; margin: 14pt 0 4pt; }
+  .resume-sheet h3 { font-size: 11pt; margin: 10pt 0 2pt; }
+  .resume-sheet .sheet-head p,
+  .resume-sheet .sheet-meta { margin: 0; color: #444; }
+  .resume-sheet ul { margin: 0 0 0 16pt; padding: 0; }
+  .resume-sheet li { margin: 0 0 3pt; }
+  .resume-sheet .sheet-source { color: #666; font-size: 9pt; }
+  .resume-sheet .sheet-foot { margin-top: 14pt; color: #666; font-size: 9pt; }
+}

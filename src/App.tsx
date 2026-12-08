@@ -98,6 +98,8 @@ function App() {
   const [draftError, setDraftError] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
   const [generating, setGenerating] = useState(false);
+  // Set to the resume being exported; the print sheet renders, then window.print() runs.
+  const [printResume, setPrintResume] = useState<Resume | null>(null);
 
   const [query, setQuery] = useState("");
   const [courseFilter, setCourseFilter] = useState("All courses");
@@ -105,6 +107,20 @@ function App() {
   const [skillFilter, setSkillFilter] = useState("All skills");
   const [selectedSkills, setSelectedSkills] = useState(["React", "TypeScript"]);
   const [roleDescription, setRoleDescription] = useState("");
+
+  // Export = print sheet + the browser's print dialog ("Save as PDF"). Runs after the
+  // sheet paints, then clears once the dialog closes.
+  useEffect(() => {
+    if (!printResume) return;
+    const clear = () => setPrintResume(null);
+    window.addEventListener("afterprint", clear);
+    // setTimeout, not rAF: rAF is paused in background tabs, so the dialog could never open.
+    const timer = setTimeout(() => window.print(), 50);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("afterprint", clear);
+    };
+  }, [printResume]);
 
   // Restore the prototype session, then confirm it still exists on the server.
   useEffect(() => {
@@ -507,6 +523,7 @@ function App() {
             loadingResumes={loadingWorkspace}
             onOpenResume={openResume}
             onDeleteResume={(id) => void handleDeleteResume(id)}
+            onExportResume={setPrintResume}
             notice={notice}
             onDismissNotice={() => setNotice("")}
           />
@@ -779,6 +796,7 @@ function App() {
           </button>,
           document.body,
         )}
+      {printResume && <ResumeSheet resume={printResume} student={student} />}
     </div>
   );
 }
@@ -1094,6 +1112,64 @@ function ProfilePage({
   );
 }
 
+/** Printable resume: the only thing visible under @media print. Skills and projects come
+ *  from the AI draft's sections; hand-built resumes fall back to their bullet list. */
+function ResumeSheet({ resume, student }: { resume: Resume; student: Student | null }) {
+  const content = resume.content;
+  return (
+    <article className="resume-sheet">
+      <header className="sheet-head">
+        <h1>{student?.name || resume.title}</h1>
+        <p>
+          {[
+            student?.major,
+            student?.college,
+            student?.classStanding,
+            student?.graduationYear ? `Class of ${student.graduationYear}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </header>
+      <h2>{resume.title}</h2>
+      {content?.targetRole && <p className="sheet-meta">Target role: {content.targetRole}</p>}
+      {content?.skills?.length ? (
+        <section>
+          <h3>Skills</h3>
+          <p>{content.skills.join(" · ")}</p>
+        </section>
+      ) : null}
+      {content?.projects?.length ? (
+        content.projects.map((project) => (
+          <section key={project.projectId}>
+            <h3>{project.title}</h3>
+            <p className="sheet-meta">
+              {project.course} · {project.semester}
+            </p>
+            <ul>
+              {project.bullets.map((bullet, index) => (
+                <li key={index}>{bullet}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      ) : (
+        <section>
+          <h3>Projects</h3>
+          <ul>
+            {resume.bullets.map((bullet) => (
+              <li key={bullet.id}>
+                {bullet.text} <span className="sheet-source">{bullet.source}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <footer className="sheet-foot">{resume.date}</footer>
+    </article>
+  );
+}
+
 function ResumePage({
   availableSkills,
   selectedSkills,
@@ -1106,6 +1182,7 @@ function ResumePage({
   loadingResumes,
   onOpenResume,
   onDeleteResume,
+  onExportResume,
   notice,
   onDismissNotice,
 }: {
@@ -1120,6 +1197,7 @@ function ResumePage({
   loadingResumes: boolean;
   onOpenResume: (resume: Resume) => void;
   onDeleteResume: (id: number) => void;
+  onExportResume: (resume: Resume) => void;
   notice: string;
   onDismissNotice: () => void;
 }) {
@@ -1235,6 +1313,9 @@ function ResumePage({
                     {resume.bullets.length === 1 ? "" : "s"}
                   </small>
                 </span>
+                <button className="row-action" onClick={() => onExportResume(resume)}>
+                  Export
+                </button>
                 <button className="row-action" onClick={() => onOpenResume(resume)}>
                   Edit
                 </button>
