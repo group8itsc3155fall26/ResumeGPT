@@ -140,8 +140,9 @@ nothing else:
    migrations in prisma/migrations/. Do not edit prisma/schema.prisma.
 4. Run `npx tsx --env-file=.env prisma/seed.ts` to load sample data.
 5. Start `npx tsx server/index.ts` (API on :3001) in the background.
-6. Verify: `curl http://localhost:3001/api/projects` returns a JSON array.
-   Also run `pnpm test` and `pnpm lint` — both must pass.
+6. Verify: `curl -H 'x-student-id: 1' http://localhost:3001/api/projects`
+   returns a JSON array (without that header the API answers 401, which is
+   expected). Also run `pnpm test` and `pnpm lint` — both must pass.
 7. Do not create, request, or paste a Gemini API key. Tell me to add my own
    GEMINI_API_KEY to .env (see the README's "Gemini API key" section) and
    restart the API.

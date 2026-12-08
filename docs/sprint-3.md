@@ -117,6 +117,36 @@ payload with no key answers `503` ("add GEMINI_API_KEY to the .env file"), and t
 call inside a minute answers `429`. The Vite proxy path answers the same as the API directly
 (`401` / `200` / `403` for no session, student 1, foreign origin).
 
+### One-paste setup prompt for an AI assistant
+
+Jarrelle wrote this for the README ("One-paste setup prompt for an AI assistant") so a teammate, or
+a grader, can hand the whole setup to any coding assistant instead of typing eight commands. It is
+repeated here because it is part of the onboarding deliverable, and it is kept identical to the
+README — both carry the `prisma generate` step and the `--env-file` flag that the first version
+lacked, and the verification curl carries the session header, because without it the API answers
+`401` by design.
+
+```
+I'm setting up the ResumeGPT project at this repo root (React 19 + Vite +
+TypeScript, pnpm, SQLite via Prisma, Express data API). Do exactly this and
+nothing else:
+1. Run `pnpm install`.
+2. If .env does not exist, copy .env.example to .env (placeholders are fine
+   for SQLite: DATABASE_URL="file:./dev.db").
+3. Run `npx prisma generate`, then `npx prisma migrate dev` to build my local database from the committed
+   migrations in prisma/migrations/. Do not edit prisma/schema.prisma.
+4. Run `npx tsx --env-file=.env prisma/seed.ts` to load sample data.
+5. Start `npx tsx server/index.ts` (API on :3001) in the background.
+6. Verify: `curl -H 'x-student-id: 1' http://localhost:3001/api/projects`
+   returns a JSON array (without that header the API answers 401, which is
+   expected). Also run `pnpm test` and `pnpm lint` — both must pass.
+7. Do not create, request, or paste a Gemini API key. Tell me to add my own
+   GEMINI_API_KEY to .env (see the README's "Gemini API key" section) and
+   restart the API.
+Report each command's exit code. Do not commit or push anything, do not
+create new files, and do not modify docs/ or prisma/.
+```
+
 ## 2. Technical challenges
 
 **The seed script silently depended on the shell.** `npx tsx prisma/seed.ts` fails with
