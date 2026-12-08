@@ -13,7 +13,7 @@ Backlog and progress evidence: GitHub issues #5, #6, #11–#15, #24–#25 on the
 |---|---|---|---|
 | 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
 | 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl; per-member contributions in §8 | #12, #14, #15, #25 |
-| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities in §7 | #13, #24 |
+| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities; [project board](https://github.com/orgs/group8itsc3155fall26/projects/1) with 19 items in Done / In Progress / Todo columns | #13, #24 |
 | 4. Sprint documentation | 20 | This document | #13 |
 
 AI assistance is disclosed at the end of this document, as the course requires.
@@ -235,8 +235,11 @@ verified at the output boundary and by unit test only, not end to end against th
 
 ## 7. Sprint backlog and priorities
 
-Sprint 3 work, by column. The Project board carries the same three columns; #24 tracks the UI
-update, because the board is not writable from this clone's token.
+Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15), **In Progress**
+(#24, #25) and **Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
+linked to the repository and holds 19 items; its default view is a table, and a board layout is one
+click in the UI because the Projects v2 API does not expose view creation.
 
 | Column | Issue | Work | Owner |
 |---|---|---|---|
