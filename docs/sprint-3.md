@@ -41,9 +41,8 @@ AI assistance is disclosed at the end of this document, as the course requires.
 | Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
 
-Tests: `npx vitest run` → **5 files, 18 tests passing** (6 before this sprint; the limiter, the
-text cap, the origin check, profile creation, resume ownership and the OpenAI-compatible transport
-are covered by new tests).
+Tests: `npx vitest run` → **5 files, 16 tests passing** (6 before this sprint; the limiter, the
+text cap, the origin check, profile creation and resume ownership are covered by new tests).
 `npx oxlint src server tests` clean, `npx tsc --noEmit` clean, `npx vite build` succeeds.
 
 Re-run 8 December 2026 on `main` at `5e0a330` and in a fresh clone (see "Setup and running it"):
@@ -106,7 +105,7 @@ Verify the install:
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/api/projects                      # 401 - no session
 curl -s -H 'x-student-id: 1' http://127.0.0.1:3001/api/projects | head -c 120                     # JSON array of 4 projects
 curl -s -o /dev/null -w '%{http_code}\n' -H 'x-student-id: 1' http://localhost:8443/api/projects  # 200 - through the dev proxy
-pnpm test && pnpm lint && npx tsc --noEmit && pnpm build                                         # 18 tests, clean, clean, built
+pnpm test && pnpm lint && npx tsc --noEmit && pnpm build                                         # 16 tests, clean, clean, built
 ```
 
 Notes and the failures seen in practice:

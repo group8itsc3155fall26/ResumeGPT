@@ -134,18 +134,9 @@ export async function draftResume(
   selectedSkills: string[],
   projects: Project[],
 ): Promise<{ title: string; content: ResumeContent }> {
-  // Two transports: Gemini's SDK when GEMINI_API_KEY is set, otherwise any
-  // OpenAI-compatible chat-completions endpoint (Ollama, vLLM, DeepSeek, OpenAI, …).
-  const baseUrl = process.env.LLM_BASE_URL?.trim();
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!baseUrl && !apiKey) {
-    throw new AiError(
-      "Resume generation is not set up yet: add GEMINI_API_KEY, or LLM_BASE_URL and LLM_MODEL, to the .env file and restart the API.",
-      503,
-    );
-  }
-  if (baseUrl && !process.env.LLM_MODEL?.trim()) {
-    throw new AiError("LLM_BASE_URL is set but LLM_MODEL is not. Add LLM_MODEL to the .env file and restart the API.", 503);
+  if (!apiKey) {
+    throw new AiError("Resume generation is not set up yet: add GEMINI_API_KEY to the .env file and restart the API.", 503);
   }
   if (!projects.length) {
     throw new ValidationError("None of your projects use the selected skills. Add a project with those skills or pick different ones.");
@@ -165,96 +156,26 @@ export async function draftResume(
     `<projects>\n${JSON.stringify(projectData, null, 2)}\n</projects>`,
   ].join("\n\n");
 
+  const ai = new GoogleGenAI({ apiKey });
+  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const fallback = process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL;
   let text: string | undefined;
-  if (baseUrl) {
-    const model = process.env.LLM_MODEL!.trim();
-    const fallback = process.env.LLM_FALLBACK_MODEL?.trim();
-    try {
-      text = await callChatCompletion(baseUrl, model, prompt, PRIMARY_TIMEOUT_MS);
-    } catch (error) {
-      if (!(error instanceof AiError && error.retryable) || !fallback || fallback === model) throw error;
-      console.warn(`${model} unavailable, retrying with ${fallback}`);
-      text = await callChatCompletion(baseUrl, fallback, prompt, FALLBACK_TIMEOUT_MS);
-    }
-  } else {
-    const ai = new GoogleGenAI({ apiKey: apiKey as string });
-    const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-    const fallback = process.env.GEMINI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODEL;
-    try {
-      text = await callGemini(ai, model, prompt, PRIMARY_TIMEOUT_MS);
-    } catch (error) {
-      if (!(error instanceof AiError && error.retryable) || fallback === model) throw error;
-      console.warn(`Gemini ${model} unavailable, retrying with ${fallback}`);
-      text = await callGemini(ai, fallback, prompt, FALLBACK_TIMEOUT_MS);
-    }
+  try {
+    text = await callGemini(ai, model, prompt, PRIMARY_TIMEOUT_MS);
+  } catch (error) {
+    if (!(error instanceof AiError && error.retryable) || fallback === model) throw error;
+    console.warn(`Gemini ${model} unavailable, retrying with ${fallback}`);
+    text = await callGemini(ai, fallback, prompt, FALLBACK_TIMEOUT_MS);
   }
 
-  if (!text) throw new AiError("The model returned an empty response. Try rephrasing the role and generating again.", 502);
+  if (!text) throw new AiError("Gemini returned an empty response. Try rephrasing the role and generating again.", 502);
   let raw: RawDraft;
   try {
-    raw = JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")) as RawDraft;
+    raw = JSON.parse(text) as RawDraft;
   } catch {
-    throw new AiError("The model returned a response that could not be read. Try generating again.", 502);
+    throw new AiError("Gemini returned a response that could not be read. Try generating again.", 502);
   }
   return toResumeContent(raw, targetRole, selectedSkills, projects);
-}
-
-/** One OpenAI-compatible chat-completions call. Same error contract as callGemini:
- *  every failure becomes an AiError whose message is safe to show students. */
-async function callChatCompletion(
-  baseUrl: string,
-  model: string,
-  prompt: string,
-  timeoutMs: number,
-): Promise<string | undefined> {
-  const started = Date.now();
-  const key = process.env.LLM_API_KEY?.trim();
-  const url = `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
-  const system = `${SYSTEM_INSTRUCTION}\n\nReply with JSON matching this schema:\n${JSON.stringify(RESPONSE_SCHEMA)}`;
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(key ? { authorization: `Bearer ${key}` } : {}),
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: prompt },
-        ],
-        response_format: { type: "json_object" },
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-      console.error(`${model} timed out after ${Date.now() - started} ms`);
-      throw new AiError("The model took too long to respond. Try again in a moment.", 504, true);
-    }
-    console.error(`${model} request failed:`, error);
-    throw new AiError("Could not reach the model. Check LLM_BASE_URL and that the server is running.", 502);
-  }
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error(`${model} error ${response.status}:`, detail.slice(0, 300));
-    if (response.status === 429) {
-      throw new AiError("The model is rate limited right now. Wait a minute and try again.", 503, true);
-    }
-    if (response.status >= 500) {
-      throw new AiError("The model is overloaded right now. Try again in a moment.", 503, true);
-    }
-    if ([400, 401, 403, 404].includes(response.status)) {
-      throw new AiError("The model rejected the request. Check LLM_BASE_URL, LLM_MODEL and LLM_API_KEY.", 502);
-    }
-    throw new AiError("The model is unavailable right now. Try again shortly.", 502);
-  }
-  const data = (await response.json()) as { choices?: { message?: { content?: unknown } }[] };
-  console.log(`${model}: ${Date.now() - started} ms`);
-  const content = data.choices?.[0]?.message?.content;
-  return typeof content === "string" ? content : undefined;
 }
 
 /** One generateContent call; every failure becomes an AiError with a message safe to show students. */
