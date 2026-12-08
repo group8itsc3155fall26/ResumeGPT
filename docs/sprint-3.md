@@ -236,8 +236,8 @@ verified at the output boundary and by unit test only, not end to end against th
 ## 7. Sprint backlog and priorities
 
 Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
-carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15), **In Progress**
-(#24, #25) and **Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #24), **In Progress**
+(#25) and **Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
 linked to the repository and holds 19 items; its default view is a table, and a board layout is one
 click in the UI because the Projects v2 API does not expose view creation.
 
