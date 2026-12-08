@@ -1,8 +1,10 @@
 # Sprint 3 — Implementation, Security, and Sprint Progress
 
-Window: 15 November – 7 December 2026. Previous release: `v0.2.0-sprint2`.
+Window: 15 November – 7 December 2026. Releases: `v0.2.0-sprint2` (previous) and
+`v0.3.0-sprint3` (this sprint).
 Full security analysis: [security-analysis.md](security-analysis.md) — written against this
-branch, re-verified 7 December 2026 on `rells-branch` at `4ce52eb`.
+branch, re-verified 8 December 2026 on `main` at `5e0a330`.
+QA and security pass: [qa-sprint3.md](qa-sprint3.md).
 Backlog and progress evidence: GitHub issues #5, #6, #11–#15, #24–#25 on the `Sprint 3` milestone.
 
 ## Deliverables map
@@ -10,8 +12,8 @@ Backlog and progress evidence: GitHub issues #5, #6, #11–#15, #24–#25 on the
 | Rubric deliverable | Pts | Evidence | Issues |
 |---|---|---|---|
 | 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
-| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl | #12, #14, #15, #25 |
-| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities | #13, #24 |
+| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl; per-member contributions in §8 | #12, #14, #15, #25 |
+| 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities in §7 | #13, #24 |
 | 4. Sprint documentation | 20 | This document | #13 |
 
 AI assistance is disclosed at the end of this document, as the course requires.
@@ -27,6 +29,8 @@ AI assistance is disclosed at the end of this document, as the course requires.
 | Security analysis (McCumber's Cube, 7 concerns) | `docs/security-analysis.md`, closes #11 | Done, re-verified on this branch |
 | Origin allowlist, security headers, dev server bound to loopback | `src/server/security.ts`, `vite.config.ts`, closes #15 | Done, verified with curl |
 | Student profiles, per-student scoping, persisted resume bullets with source badges | `92e3b42`, `22d4d68`; `src/server/users.ts`, `src/api.ts`, `src/lib/resumeBullets.ts` | Done, covered by `tests/users.test.ts` |
+| Student-profiles migration rebuilt so it applies to an existing `dev.db` | `0b348f2`, `prisma/migrations/20261116090000_student_profiles_and_traceable_bullets/` | Done, verified on a database at the previous migration |
+| Sprint 3 QA pass: 14 user flows, scripted security sweep, seven findings filed | `f5b5569`, `docs/qa-sprint3.md` | Done, findings are #16–#22 |
 | `main` merged into this branch (walkthrough, security patches, Sprint 3 docs) | `4ce52eb` | Done, all checks green |
 | Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
@@ -34,6 +38,10 @@ AI assistance is disclosed at the end of this document, as the course requires.
 Tests: `npx vitest run` → **5 files, 16 tests passing** (6 before this sprint; the limiter, the
 text cap, the origin check, profile creation and resume ownership are covered by new tests).
 `npx oxlint src server tests` clean, `npx tsc --noEmit` clean, `npx vite build` succeeds.
+
+Re-run 8 December 2026 on `main` at `5e0a330` and in a fresh clone (see "Setup and running it"):
+same results, 16/16, no failures. `npx prisma migrate status` reports the schema up to date with all
+three migrations applied.
 
 Verified against a running API, not just in tests:
 
@@ -48,7 +56,7 @@ POST /api/resumes/generate ×12              → 9 × 503 (no key locally), then
 POST → GET → DELETE project                 → 201, listed, 204; count back to the 4 seed rows
 ```
 
-## Setup and running it
+## 1a. Setup and running it
 
 Verified on a fresh clone of `main` at `5e0a330` on 8 December 2026: migrations applied to an
 empty database, the seed created 4 projects and 2 resumes, tests ran 5 files / 16 passing, lint and
@@ -94,6 +102,11 @@ Notes and the failures seen in practice:
 No `GEMINI_API_KEY` is required: `POST /api/resumes/generate` answers `503` without one and the UI
 falls back to a deterministic offline draft and says so. Windows users run the same commands in Git
 Bash or WSL; the commands assume a POSIX shell.
+
+Re-ran this block on 8 December 2026 against `main` at `5e0a330`: same codes. A valid generation
+payload with no key answers `503` ("add GEMINI_API_KEY to the .env file"), and the 11th generation
+call inside a minute answers `429`. The Vite proxy path answers the same as the API directly
+(`401` / `200` / `403` for no session, student 1, foreign origin).
 
 ## 2. Technical challenges
 
@@ -155,15 +168,16 @@ that was verified from a second host. Two new tests cover logic that used to be 
 
 What needs improvement: almost all Sprint 3 work landed on the last day, which is exactly what
 the burndown chart now shows; scrum evidence (issues, assignments) was created at the same
-time as the code instead of before it. No teammate commits landed in this window beyond the
-walkthrough merge, so the contribution graph for the sprint is thin.
+time as the code instead of before it. Teammate commits cluster in the first three days — Zeke's
+Gemini work and sign-up fields, Jarrelle's profiles and scoping, Luke's walkthrough — and then
+nothing lands until 4 December, so the contribution graph has a three-week hole in the middle.
 
 What we learned: McCumber's Cube is useful as a checklist that forces "where" (storage,
 transmission, processing) to be answered separately from "what" (confidentiality, integrity,
 availability); the LAN exposure was only visible once we asked about transmission. And a
 worker's self-report is not evidence — every claim above has a command behind it.
 
-## Known limitations and how each one gets fixed
+## 4a. Known limitations and how each one gets fixed
 
 Everything below is a real limitation of the tagged code, not a future feature; each row names the
 change that closes it.
@@ -179,8 +193,8 @@ change that closes it.
 | Unknown `/api` routes return Express HTML (reproduced 8 Dec: `Cannot GET /api/…`) | A JSON client receives HTML and fails to parse it | A JSON 404 handler mounted after the routes plus a JSON error handler | #22 |
 | The rate limiter keeps counters in one process and, on loopback, sees one client address | Limits reset on restart and do not apply across instances | Move the counters into a shared store (a SQLite table is enough at this scale) keyed on the session id once #14 lands; one process is the correct scope until then | — |
 | 11 dependency advisories (5 high, 5 moderate, 1 low) | Supply-chain exposure | `pnpm update` the flagged packages (`vite` 8.0.5 and the transitive ones), re-run test / lint / `tsc` / build, and enable Dependabot | #21 |
-| The GitHub Project board was not updated for this sprint | Scrum evidence is incomplete | `gh auth refresh -s project,read:project`, then place #14–#22 on the board with priorities; issues, milestone and assignees are current | #24 |
-| The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | Each member's commits and reviewed PRs listed with links, plus a contribution summary section in this document | #25 |
+| The GitHub Project board was not updated for this sprint | Scrum evidence is incomplete | `gh auth refresh -s project,read:project`, then move #5, #6, #11–#13, #15 to Done and #14, #16–#25 to Backlog, matching the table in §7 | #24 |
+| The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | §8 lists each member's commits and PRs with links; @amart218-art still has no in-window commit, which is the open half of #25 | #25 |
 
 ## 5. Next steps
 
@@ -219,6 +233,67 @@ output is validated against the database; and no key exists in git history. The 
 What this did not test: a live Gemini call (no key on this machine), so prompt injection is
 verified at the output boundary and by unit test only, not end to end against the model.
 
+## 7. Sprint backlog and priorities
+
+Sprint 3 work, by column. The Project board carries the same three columns; #24 tracks the UI
+update, because the board is not writable from this clone's token.
+
+| Column | Issue | Work | Owner |
+|---|---|---|---|
+| Done | #5 | First-time user walkthrough (PR #10) | Luke |
+| Done | #6 | Resume tab is the landing page | Austin |
+| Done | #11 | Security analysis (McCumber's Cube) | Austin |
+| Done | #12 | API hardening: loopback bind, text cap, draft limit | Austin |
+| Done | #13 | Sprint documentation and burndown | Austin |
+| Done | #15 | Origin allowlist and security headers | Austin |
+| In progress | #24 | Board, sprint backlog and priorities | Austin |
+| In progress | #25 | Contribution evidence (this document, §8) | Austin |
+| Backlog | #14 | Real authentication: password hash, session cookie | Austin |
+| Backlog | #19 | Profile creation is unauthenticated and unthrottled | unassigned |
+| Backlog | #20 | Login enumerates usernames and returns profile PII | Austin |
+| Backlog | #16 | Delete is instant and irreversible | unassigned |
+| Backlog | #17 | First-run tour overrides the Resume landing page | unassigned |
+| Backlog | #18 | Empty username shows the character-rule error | unassigned |
+| Backlog | #21 | Dependency advisories (vite and transitive) | Austin |
+| Backlog | #22 | Unknown `/api` route returns HTML | unassigned |
+| Next sprint | #23 | Remove the Canvas extension and the mock coursework import | unassigned |
+
+Priority order, and why: **#14 first** — it is the only item that turns the identity header into a
+real session, and it unblocks the `SameSite` cookie and the limiter keyed on a session id.
+**Then #19 and #20**, both authentication-adjacent and cheap once #14 exists. **Then #16–#18**,
+UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#23 is not Sprint 3
+work**: the Canvas extension is coursework IP, so removing it is the first task of the next sprint,
+not a change to land inside a closed window.
+
+The `Sprint 3` milestone stays open until #24 and #25 close; #14 stays open as the top item of the
+next sprint. Issues #16–#22 were filed on 7 December by the QA pass, not planned at the start, which
+is why they sit in the backlog rather than in the burndown.
+
+## 8. Individual contributions
+
+Commits inside the window (15 Nov – 7 Dec), by GitHub account. `git shortlog -sne --since=2026-11-15`
+and the repository graph produce this table.
+
+| Member | Commits in window | What landed | Issue refs |
+|---|---|---|---|
+| Austin Froelich (@ajfroelich) | 10: `0a85635` `9ced170` `270d604` `4ee0292` `f037efa` `7484f77` `ca16a30` `664acb7` `0b348f2` `f5b5569` | API hardening (bind, cap, limiter), Resume landing, `tsc` fix, McCumber analysis, origin/proxy fix, burndown, migration fix, QA pass | #6, #11, #12, #13, #15 |
+| Jarrelle Moten (@jmoten2) | 5: `92e3b42` `be27a95` `22d4d68` `4ce52eb` `d0c9fa9` | Student profiles and per-student scoping, persisted resume bullets with source badges, Gemini drafting integration, `main` merge, doc alignment | #3 |
+| Zeke (@zeke75895) | 6: `001bd0b` `9467429` `c96fd30` `480a0d8` `b5801a6` `28ed15f` | Gemini resume generation, case-insensitive skills, sign-up fields (name, major, graduation year), hero layout, README key setup | none referenced |
+| Luke Johnson (@Luke-Johnson-dev) | 2: `54beda0` `d6de255`, plus PR #10 | First-run walkthrough and bug fixes, merged 17 Nov | #5 |
+| @amart218-art | none | One README edit (`cea056f`, 14 Nov) before the window opened | none |
+
+Work that left no commit: the QA pass on 7 December (14 flows plus a scripted security sweep,
+written up in `docs/qa-sprint3.md`), the migration check against a database at the previous
+migration, and the demo walkthrough. PR #10 has no recorded review; the walkthrough was reviewed
+in conversation and merged by its author, which the repository shows and this document does not
+pretend otherwise.
+
+Gaps, stated rather than hidden: @amart218-art has no commit or reviewed PR inside the window, so
+#25's first checkbox is not met by all five members. Zeke's and Jarrelle's commits carry no `Closes
+#N` trailer; the issue links in the table come from the pull request and the sprint notes, not from
+the commit messages. Austin's last two commits (`198f413`, `5e0a330`) are dated 8 December, after
+the window closed, and are the rubric-to-issue mapping and the setup fixes.
+
 ## Burndown
 
 Scope: the seven issues worked in this window (#5, #6, #11, #12, #13, #14, #15). Open backlog
@@ -235,7 +310,9 @@ items from earlier sprints (#1, #4) were not planned and are excluded.
 
 The flat middle is the honest part: no issues were closed between 17 November and 4 December.
 The same is true of 5–7 December, which went into merging `main` into this branch and re-running
-every check; the chart ends flat at 1 because #14 is still open.
+every check; the chart ends flat at 1 because #14 is still open. Issues #24 and #25 were filed on
+8 December to map the rubric's scrum rows to work, after the window closed, so they are not part of
+this scope.
 
 ## AI assistance
 
