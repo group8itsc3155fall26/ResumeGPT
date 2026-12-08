@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Project } from "../src/server/db";
-import { AiError, selectProjects, toResumeContent } from "../src/server/resumeDraft";
+import { AiError, draftResume, selectProjects, toResumeContent } from "../src/server/resumeDraft";
 
 const project = (id: number, title: string, skills: string[]): Project => ({
   id,
@@ -47,4 +47,69 @@ it("keeps only real projects and allowed skills from the AI response", () => {
 
 it("rejects an AI response with no usable projects", () => {
   expect(() => toResumeContent({ projects: [] }, "Role", ["Python"], [api])).toThrow(AiError);
+});
+
+/** Runs draftResume against a stubbed fetch with LLM_BASE_URL set, then restores both. */
+async function withCompatEndpoint(
+  reply: () => Response,
+  run: (calls: { url: string; init: RequestInit }[]) => Promise<void>,
+) {
+  const original = globalThis.fetch;
+  const saved = { ...process.env };
+  const calls: { url: string; init: RequestInit }[] = [];
+  process.env.LLM_BASE_URL = "http://127.0.0.1:9999/v1/";
+  process.env.LLM_MODEL = "test-model";
+  delete process.env.GEMINI_API_KEY;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return reply();
+  }) as typeof fetch;
+  try {
+    await run(calls);
+  } finally {
+    globalThis.fetch = original;
+    process.env = saved;
+  }
+}
+
+it("drafts through an OpenAI-compatible endpoint when LLM_BASE_URL is set", async () => {
+  await withCompatEndpoint(
+    () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  title: "Software Intern Resume",
+                  skills: ["react"],
+                  projects: [{ projectId: 2, bullets: ["Built a React app."] }],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    async (calls) => {
+      const { title, content } = await draftResume("Software intern", ["React"], [web]);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].url).toBe("http://127.0.0.1:9999/v1/chat/completions");
+      expect(JSON.parse(String(calls[0].init.body)).model).toBe("test-model");
+      expect(title).toBe("Software Intern Resume");
+      expect(content.projects.map((project) => project.title)).toEqual(["Web App"]);
+    },
+  );
+});
+
+it("maps a rate-limited endpoint to a retryable AiError", async () => {
+  await withCompatEndpoint(
+    () => new Response("slow down", { status: 429 }),
+    async () => {
+      await expect(draftResume("Software intern", ["React"], [web])).rejects.toMatchObject({
+        status: 503,
+        retryable: true,
+      });
+    },
+  );
 });
