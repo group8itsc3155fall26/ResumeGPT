@@ -39,6 +39,7 @@ AI assistance is disclosed at the end of this document, as the course requires.
 | Resume export to PDF (print sheet, Export action in the resume library) | `0e68620`, `src/App.tsx`, `src/index.css` | Done, verified by rendering the print output |
 | Resume library and save fixes: draft appears without a reload, Export prints the saved edits, skill selection resets | `1e27c7a`, `src/App.tsx` | Done, merged from `fix-resume-library-and-skills` |
 | Canvas extension and mock coursework import removed; seed is self-directed projects only | `1702edc`, closes #23 | Done, code and docs |
+| Coursework wording dropped from the app, and unknown `/api` paths answer JSON | `056cbed`, closes #22 | Done, after the tag |
 | `main` merged into this branch (walkthrough, security patches, Sprint 3 docs) | `4ce52eb` | Done, all checks green |
 | Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
@@ -243,7 +244,7 @@ change that closes it.
 | Profile creation is unauthenticated and unthrottled | Anyone can create profiles | Require a session or invite code and run the existing `createRateLimiter` on `POST /api/students` | #19 |
 | Deletes are instant and irreversible | A mis-click destroys a saved resume | Confirm step in the UI plus `deletedAt` on `Project` and `Resume`, with every query filtering `deletedAt: null` | #16 |
 | The first-run tour overrides the Resume landing page | Users land on the tour instead of their work | Store `tourSeen` on the student and auto-start the tour only while it is unset | #17 |
-| Unknown `/api` routes return Express HTML (reproduced 8 Dec: `Cannot GET /api/…`) | A JSON client receives HTML and fails to parse it | A JSON 404 handler mounted after the routes plus a JSON error handler | #22 |
+| Unknown `/api` routes return Express HTML (reproduced 8 Dec: `Cannot GET /api/…`) | A JSON client receives HTML and fails to parse it | A JSON 404 handler mounted after the routes plus a JSON error handler; fixed on `main` in `056cbed`, so this tag still has the HTML page | #22 |
 | The rate limiter keeps counters in one process and, on loopback, sees one client address | Limits reset on restart and do not apply across instances | Move the counters into a shared store (a SQLite table is enough at this scale) keyed on the session id once #14 lands; one process is the correct scope until then | — |
 | 11 dependency advisories (5 high, 5 moderate, 1 low) | Supply-chain exposure | `pnpm update` the flagged packages (`vite` 8.0.5 and the transitive ones), re-run test / lint / `tsc` / build, and enable Dependabot | #21 |
 | The contribution graph for 15 Nov – 7 Dec is thin | 5 rubric points at risk | §8 lists each member's commits and PRs with links; @amart218-art still has no in-window commit, which is the gap §8 states | — |
@@ -290,9 +291,9 @@ verified at the output boundary and by unit test only, not end to end against th
 ## 7. Sprint backlog and priorities
 
 Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
-carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #23) and
-**Todo**, which is this table's Backlog column (#1, #4, #14, #16–#22). The board is
-linked to the repository and holds 17 issues (7 Done, 10 Todo); its default view is a table, and a
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #22, #23) and
+**Todo**, which is this table's Backlog column (#1, #4, #14, #16–#21). The board is
+linked to the repository and holds 17 issues (8 Done, 9 Todo); its default view is a table, and a
 board layout is one click in the UI because the Projects v2 API does not expose view creation. #26
 was filed on 8 December, after that snapshot, so it is in the table but not on the board.
 
@@ -311,15 +312,15 @@ was filed on 8 December, after that snapshot, so it is in the table but not on t
 | Backlog | #17 | First-run tour overrides the Resume landing page | Austin |
 | Backlog | #18 | Empty username shows the character-rule error | Austin |
 | Backlog | #21 | Dependency advisories (vite and transitive) | Austin |
-| Backlog | #22 | Unknown `/api` route returns HTML | Austin |
 | Backlog | #26 | Projects have no place to enter dates | unassigned |
+| Done | #22 | Unknown `/api` route returns HTML — fixed on `main` after the tag (`056cbed`) | Austin |
 | Done | #23 | Remove the Canvas extension and the mock coursework import | Zeke |
 
 Priority order, and why: **#14 first** — it is the only item that turns the identity header into a
 real session, and it unblocks the `SameSite` cookie and the limiter keyed on a session id.
 **Then #19 and #20**, both authentication-adjacent and cheap once #14 exists. **Then #16–#18**,
-UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#23 landed on
-8 December** (`1702edc`), so it is in Done. Sprint 3 is the last sprint in the course, so everything
+UX and data-loss fixes. **Then #21**, supply chain. **#22 and #23 landed on
+8 December** (`1702edc`, `056cbed`), so both are in Done. Sprint 3 is the last sprint in the course, so everything
 below Done is recorded as a limitation of the delivered app rather than as work for a later sprint.
 
 The `Sprint 3` milestone is open only for #14, which stays the highest-priority backlog item: there
