@@ -25,7 +25,7 @@ export const walkthroughSteps: WalkthroughStep[] = [
     selector: "#recent-projects",
     title: "Recent projects",
     description:
-      "This is a quick look at your latest coursework and personal projects. Choose View all to open your complete project library.",
+      "This is a quick look at your latest projects. Choose View all to open your complete project library.",
     position: "top",
     section: "Profile",
   },
@@ -49,7 +49,7 @@ export const walkthroughSteps: WalkthroughStep[] = [
     selector: "#project-actions",
     title: "Add your projects",
     description:
-      "Save coursework, personal, or independent work to your library with Add project.",
+      "Save personal or independent work to your library with Add project.",
     position: "bottom",
     section: "Projects",
   },

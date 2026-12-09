@@ -233,7 +233,7 @@ function App() {
       const generated = await generateResumeWithAi(roleDescription.trim(), selectedSkills);
       setResumes((current) => [generated, ...current]);
       setDraft({ mode: "edit", id: generated.id, title: generated.title, bullets: generated.bullets });
-      setNotice("Gemini drafted this resume from your coursework — review each bullet before keeping it.");
+      setNotice("Gemini drafted this resume from your saved projects — review each bullet before keeping it.");
     } catch (error) {
       // No key, rate limit, or model outage: draft offline so the demo still works.
       const generated = buildDraft(projects, selectedSkills, roleDescription);
@@ -551,7 +551,7 @@ function App() {
               {draft.mode === "create" ? "Review your bullets" : "Edit resume"}
             </h2>
             <p className="muted-copy">
-              Every bullet keeps the coursework it came from. Edit the wording, drop anything that
+              Every bullet keeps the project it came from. Edit the wording, drop anything that
               overstates your work, then save.
             </p>
             <div className="project-form">
@@ -709,7 +709,7 @@ function AuthPage({
             <br />
             place.
           </h1>
-          <p>Turn the coursework you already did into a resume you can defend, line by line.</p>
+          <p>Turn the work you already did into a resume you can defend, line by line.</p>
         </div>
         <p className="story-footer">Thoughtful writing. Professional results.</p>
       </section>
@@ -887,7 +887,7 @@ function ProfilePage({
           </section>
           <section className="surface-card recent-card projects-preview" id="recent-projects">
             <SectionHeading
-              eyebrow="SYNCED COURSEWORK"
+              eyebrow="SAVED PROJECTS"
               title="Recent projects"
               action="View all"
               onAction={() => onNavigate("Projects")}
@@ -935,7 +935,7 @@ function ProfilePage({
             </div>
           </dl>
           <p className="profile-footnote">
-            ResumeGPT syncs coursework to turn your experience into a stronger resume.
+            ResumeGPT turns your saved projects into a stronger resume.
           </p>
         </aside>
       </div>
@@ -1098,7 +1098,7 @@ function ResumePage({
               <div>
                 <strong>ResumeGPT</strong>
                 <p>
-                  What kind of role are you applying for? I will pull from your saved coursework and
+                  What kind of role are you applying for? I will pull from your saved projects and
                   draft bullets you can review before they reach a resume.
                 </p>
                 <div className="suggestions">
@@ -1246,7 +1246,7 @@ function ProjectsPage({
             ready to use.
           </h1>
           <p>
-            Keep coursework and personal projects organized so ResumeGPT
+            Keep your projects organized so ResumeGPT
             <br className="desktop-break" /> can turn your experience into stronger resume bullets.
           </p>
         </div>

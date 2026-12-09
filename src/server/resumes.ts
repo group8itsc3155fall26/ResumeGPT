@@ -34,7 +34,7 @@ const formatToday = () =>
 
 /**
  * Bullets arrive from the browser, so every field is re-validated here.
- * Each bullet keeps the coursework it came from so the claim stays traceable.
+ * Each bullet keeps the project it came from so the claim stays traceable.
  */
 function parseBullets(value: unknown): ResumeBullet[] {
   if (value === undefined) return [];
@@ -140,7 +140,7 @@ export async function generateResume(input: ResumeRequest): Promise<Resume> {
 
   const projects = selectProjects(await listProjects(input.userId), skills);
   if (!projects.length) {
-    throw new ValidationError("None of your saved projects match those skills yet. Import coursework first.");
+    throw new ValidationError("None of your saved projects match those skills yet. Add a project with one of those skills first.");
   }
 
   const { title, content } = await draftResume(prompt, skills, projects);

@@ -91,7 +91,7 @@ export type ResumeContent = {
   }[];
 };
 
-/** One resume claim plus the coursework it was generated from. */
+/** One resume claim plus the project it was generated from. */
 export type ResumeBullet = {
   id: string;
   text: string;

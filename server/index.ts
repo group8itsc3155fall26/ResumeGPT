@@ -136,6 +136,11 @@ app.delete("/api/resumes/:id", async (req, res) => {
   res.status(deleted ? 204 : 404).end();
 });
 
+// #22: a client that expects JSON must not receive Express's HTML 404 page.
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found." });
+});
+
 // Express 5 forwards async rejections here, so routes need no try/catch.
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof AiError) {
