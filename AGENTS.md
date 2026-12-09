@@ -42,7 +42,7 @@ npx oxlint src server tests
 
 - `User` — `username` (unique, the login handle), `name`, `major`, `college`
   (defaults to UNC Charlotte), `classStanding` (Freshman…Senior), `graduationYear`.
-- `Project` — coursework entry: `title`, `course`, `semester`, `description`,
+- `Project` — a project entry: `title`, `course`, `semester`, `description`,
   `skills` (JSON string array), `highlight` (one-line outcome used in bullets),
   `source` (`Canvas` | `Personal`).
 - `Resume` — `title`, `date`, and `bullets` (JSON array of

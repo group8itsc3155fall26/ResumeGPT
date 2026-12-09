@@ -1,8 +1,8 @@
 # ResumeGPT
 
-Career-building web app for college students. ResumeGPT pulls your coursework,
-turns it into evidence-backed project descriptions and skills, and keeps a
-resume library that grows with you instead of being rebuilt at graduation.
+Career-building web app for college students. ResumeGPT turns your projects
+into evidence-backed descriptions and skills, and keeps a resume library that
+grows with you instead of being rebuilt at graduation.
 
 React 19 + Vite + TypeScript frontend, Express data API, SQLite via Prisma.
 
