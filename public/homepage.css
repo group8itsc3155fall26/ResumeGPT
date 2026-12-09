@@ -100,24 +100,6 @@ a {
   gap: 1.125rem;
 }
 
-.canvas-test-link {
-  padding: 0.5625rem 0.8125rem;
-  border: 0.0625rem solid rgb(0 80 53 / 16%);
-  border-radius: 0.625rem;
-  background: rgb(0 80 53 / 7%);
-  color: #005035;
-  font-size: 0.75rem;
-  font-weight: 750;
-  transition: 160ms ease;
-}
-
-.canvas-test-link:hover,
-.canvas-test-link:focus-visible {
-  border-color: #005035;
-  background: #005035;
-  color: #fff;
-}
-
 .logout:hover,
 .logout:focus-visible {
   text-decoration: underline;
@@ -488,13 +470,6 @@ a:focus-visible {
 
   .header-actions {
     gap: 0.625rem;
-  }
-
-  .canvas-test-link {
-    max-width: 8.875rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .hero {

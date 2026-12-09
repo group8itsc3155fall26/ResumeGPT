@@ -1,16 +1,40 @@
 import { PrismaClient } from "@prisma/client";
-import { assignmentToProject, mockCanvasCourses } from "../src/data/canvasCatalog";
 import { generateBullet } from "../src/lib/resumeBullets";
 
 const db = new PrismaClient();
 
-const softwareEngineering = mockCanvasCourses[0];
-const databases = mockCanvasCourses[2];
-
-// Sample rows mirror the mock Canvas catalog so imports and seed data agree.
+// Self-directed sample projects only; no coursework is included.
 const seededProjects = [
-  ...softwareEngineering.assignments.slice(0, 2).map(assignmentToProject),
-  assignmentToProject(databases.assignments[0]),
+  {
+    title: "Task Tracker Web App",
+    course: "Personal",
+    semester: "Fall 2026",
+    description:
+      "Built a web app for planning weekly tasks, with filtering and saved progress.",
+    skills: ["React", "TypeScript", "Testing"],
+    highlight: null,
+    source: "Personal" as const,
+  },
+  {
+    title: "Recipe REST API",
+    course: "Personal",
+    semester: "Fall 2026",
+    description:
+      "Built a REST API for saving and searching recipes, with input validation.",
+    skills: ["API Integration", "Error Handling", "Documentation"],
+    highlight: null,
+    source: "Personal" as const,
+  },
+  {
+    title: "Budget Database",
+    course: "Personal",
+    semester: "Spring 2026",
+    description:
+      "Designed a relational database to record and summarize personal spending.",
+    skills: ["SQL", "Data Modeling"],
+    highlight: null,
+    source: "Personal" as const,
+  },
   {
     title: "Personal Portfolio Website",
     course: "Personal",

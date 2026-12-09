@@ -15,7 +15,7 @@ const starterProjects = [
     skills: ["React", "TypeScript", "Teamwork"],
     links: [],
     file: null,
-    source: "Canvas sync",
+    source: "Coursework",
   },
   {
     id: "database-management-system",
@@ -29,7 +29,7 @@ const starterProjects = [
     skills: ["SQL", "Data Modeling", "Documentation"],
     links: [],
     file: null,
-    source: "Canvas sync",
+    source: "Coursework",
   },
   {
     id: "operating-systems-simulator",
@@ -43,43 +43,7 @@ const starterProjects = [
     skills: ["Python", "Algorithms", "Testing"],
     links: [],
     file: null,
-    source: "Canvas sync",
-  },
-];
-
-const canvasAssignments = [
-  {
-    id: "canvas-mobile-weather",
-    title: "Mobile Weather Dashboard",
-    course: "ITSC 3155",
-    semester: "Fall 2026",
-    description:
-      "Built a responsive weather dashboard that retrieves and presents forecast data from a public API.",
-    role: "Front-end developer",
-    technologies: ["React", "REST API", "CSS"],
-    skills: ["API Integration", "Responsive Design", "Testing"],
-  },
-  {
-    id: "canvas-security-audit",
-    title: "Application Security Audit",
-    course: "ITIS 3200",
-    semester: "Fall 2026",
-    description:
-      "Reviewed a sample web application for common security risks and documented recommended mitigations.",
-    role: "Security analyst",
-    technologies: ["OWASP", "Burp Suite"],
-    skills: ["Security Analysis", "Technical Writing", "Risk Assessment"],
-  },
-  {
-    id: "canvas-data-visualization",
-    title: "Campus Data Visualization",
-    course: "ITSC 2214",
-    semester: "Spring 2026",
-    description:
-      "Analyzed a campus data set and communicated trends through an interactive visualization.",
-    role: "Data analyst",
-    technologies: ["Python", "Pandas", "Matplotlib"],
-    skills: ["Data Analysis", "Visualization", "Communication"],
+    source: "Coursework",
   },
 ];
 
@@ -115,14 +79,6 @@ const detailDialog = document.querySelector("#detail-dialog");
 const closeDetail = document.querySelector("#close-detail");
 const editProjectButton = document.querySelector("#edit-project");
 const deleteProjectButton = document.querySelector("#delete-project");
-const canvasDialog = document.querySelector("#canvas-dialog");
-const openCanvasImport = document.querySelector("#open-canvas-import");
-const closeCanvasImport = document.querySelector("#close-canvas-import");
-const cancelCanvasImport = document.querySelector("#cancel-canvas-import");
-const canvasList = document.querySelector("#canvas-list");
-const canvasConsent = document.querySelector("#canvas-consent");
-const canvasMessage = document.querySelector("#canvas-message");
-const importCanvasButton = document.querySelector("#import-canvas-projects");
 const toast = document.querySelector("#toast");
 
 let editingProjectId = null;
@@ -613,45 +569,6 @@ function readProjectFile(file) {
   });
 }
 
-function renderCanvasAssignments() {
-  canvasList.replaceChildren();
-  canvasAssignments.forEach((assignment) => {
-    const alreadyImported = projects.some((project) => project.id === assignment.id);
-    const label = document.createElement("label");
-    label.className = `canvas-assignment${alreadyImported ? " imported" : ""}`;
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.value = assignment.id;
-    checkbox.disabled = alreadyImported;
-    checkbox.addEventListener("change", updateCanvasImportButton);
-
-    const copy = document.createElement("span");
-    const title = document.createElement("strong");
-    title.textContent = assignment.title;
-    const meta = document.createElement("small");
-    meta.textContent = alreadyImported
-      ? `${assignment.course} · Already imported`
-      : `${assignment.course} · ${assignment.semester}`;
-    copy.append(title, meta);
-    label.append(checkbox, copy);
-    canvasList.append(label);
-  });
-}
-
-function updateCanvasImportButton() {
-  const hasSelection = canvasList.querySelectorAll("input:checked").length > 0;
-  importCanvasButton.disabled = !canvasConsent.checked || !hasSelection;
-}
-
-function openCanvasDialog() {
-  canvasConsent.checked = false;
-  clearFormMessage(canvasMessage);
-  renderCanvasAssignments();
-  updateCanvasImportButton();
-  canvasDialog.showModal();
-}
-
 [searchInput, courseFilter, semesterFilter, skillFilter].forEach((control) => {
   control.addEventListener("input", renderProjects);
 });
@@ -797,59 +714,6 @@ deleteProjectButton.addEventListener("click", () => {
 detailDialog.addEventListener("click", (event) => {
   if (event.target === detailDialog) {
     detailDialog.close();
-  }
-});
-
-openCanvasImport.addEventListener("click", openCanvasDialog);
-closeCanvasImport.addEventListener("click", () => canvasDialog.close());
-cancelCanvasImport.addEventListener("click", () => canvasDialog.close());
-canvasConsent.addEventListener("change", updateCanvasImportButton);
-canvasDialog.addEventListener("click", (event) => {
-  if (event.target === canvasDialog) {
-    canvasDialog.close();
-  }
-});
-
-importCanvasButton.addEventListener("click", () => {
-  clearFormMessage(canvasMessage);
-  const selectedIds = [
-    ...canvasList.querySelectorAll("input:checked"),
-  ].map((input) => input.value);
-
-  if (!canvasConsent.checked) {
-    const message = "Give consent before importing Canvas assignments.";
-    showFormMessage(canvasMessage, message);
-    showToast(message, "error");
-    return;
-  }
-  if (selectedIds.length === 0) {
-    const message = "Choose at least one assignment to import.";
-    showFormMessage(canvasMessage, message);
-    showToast(message, "error");
-    return;
-  }
-
-  const importedProjects = canvasAssignments
-    .filter((assignment) => selectedIds.includes(assignment.id))
-    .map((assignment) =>
-      normalizeProject({
-        ...assignment,
-        links: [],
-        file: null,
-        source: "Canvas sync",
-      }),
-    );
-
-  const nextProjects = [...importedProjects, ...projects];
-  const count = importedProjects.length;
-  if (
-    commitProjects(
-      nextProjects,
-      `${count} Canvas ${count === 1 ? "assignment was" : "assignments were"} imported successfully. Grades were not imported.`,
-      canvasMessage,
-    )
-  ) {
-    canvasDialog.close();
   }
 });
 

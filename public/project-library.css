@@ -979,62 +979,6 @@ select:focus-visible {
   font-weight: 750;
 }
 
-.canvas-intro {
-  margin-bottom: 22px;
-  color: #52635d;
-  font-size: 13px;
-  line-height: 1.65;
-}
-
-.canvas-list {
-  display: grid;
-  gap: 9px;
-}
-
-.canvas-assignment {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid rgb(7 59 45 / 10%);
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.canvas-assignment:has(input:checked) {
-  border-color: #005035;
-  background: rgb(0 80 53 / 5%);
-}
-
-.canvas-assignment.imported {
-  cursor: not-allowed;
-  opacity: 0.52;
-}
-
-.canvas-assignment input {
-  width: 17px;
-  height: 17px;
-  accent-color: #005035;
-}
-
-.canvas-assignment > span {
-  display: grid;
-  gap: 4px;
-}
-
-.canvas-assignment strong {
-  font-size: 12px;
-}
-
-.canvas-assignment small {
-  color: #62716b;
-  font-size: 10px;
-}
-
-.canvas-consent {
-  margin-bottom: 16px;
-}
-
 .toast {
   position: fixed;
   z-index: 100;

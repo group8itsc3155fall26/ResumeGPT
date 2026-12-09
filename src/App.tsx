@@ -22,18 +22,12 @@ import {
   type ResumeBullet,
   type Student,
 } from "./api";
-import {
-  assignmentToProject,
-  flagshipAssignment,
-  mockCanvasCourses,
-  type CanvasCourse,
-} from "./data/canvasCatalog";
 import { buildDraft } from "./lib/resumeBullets";
 import Walkthrough from "./Walkthrough";
 
-type Section = "Profile" | "Resume" | "Projects" | "Canvas";
+type Section = "Profile" | "Resume" | "Projects";
 type AuthMode = "login" | "create";
-type Modal = "project" | "canvas" | null;
+type Modal = "project" | null;
 type Draft = {
   mode: "create" | "edit";
   id: number | null;
@@ -88,11 +82,6 @@ function App() {
   const [projectSkills, setProjectSkills] = useState("");
   const [projectError, setProjectError] = useState("");
   const [savingProject, setSavingProject] = useState(false);
-
-  const [canvasCourse, setCanvasCourse] = useState(mockCanvasCourses[0].code);
-  const [canvasSelection, setCanvasSelection] = useState<string[]>([]);
-  const [canvasError, setCanvasError] = useState("");
-  const [importingCanvas, setImportingCanvas] = useState(false);
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftError, setDraftError] = useState("");
@@ -224,7 +213,7 @@ function App() {
   const handleGenerate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!projects.length) {
-      setNotice("Import Canvas coursework or add a project before generating a resume.");
+      setNotice("Add a project before generating a resume.");
       return;
     }
     if (!roleDescription.trim()) {
@@ -362,66 +351,6 @@ function App() {
     }
   };
 
-  const openCanvasImport = () => {
-    setCanvasCourse(mockCanvasCourses[0].code);
-    setCanvasSelection([]);
-    setCanvasError("");
-    setModal("canvas");
-  };
-
-  const toggleAssignment = (id: string) => {
-    setCanvasSelection((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-    );
-  };
-
-  const selectedCourse: CanvasCourse =
-    mockCanvasCourses.find((course) => course.code === canvasCourse) ?? mockCanvasCourses[0];
-  const importedTitles = new Set(projects.map((project) => project.title));
-
-  const handleImport = async () => {
-    const assignments = selectedCourse.assignments.filter(
-      (assignment) => canvasSelection.includes(assignment.id) && !importedTitles.has(assignment.title),
-    );
-    if (!assignments.length) {
-      setCanvasError("Select at least one assignment that is not already in your library.");
-      return;
-    }
-    setImportingCanvas(true);
-    setCanvasError("");
-    try {
-      const imported: Project[] = [];
-      for (const assignment of assignments) {
-        imported.push(await addProject(assignmentToProject(assignment)));
-      }
-      setProjects((current) => [...imported, ...current]);
-      setCanvasSelection([]);
-      setModal(null);
-      setNotice(`${imported.length} Canvas assignment${imported.length > 1 ? "s" : ""} imported.`);
-    } catch (error) {
-      setCanvasError(`Could not import those assignments. ${(error as Error).message}`);
-    } finally {
-      setImportingCanvas(false);
-    }
-  };
-
-  const toggleCanvasFlag = async () => {
-    const saved = projects.find((project) => project.title === flagshipAssignment.title);
-    try {
-      if (saved) {
-        await removeProject(saved.id);
-        setProjects((current) => current.filter((project) => project.id !== saved.id));
-        setNotice("Removed from your project library.");
-      } else {
-        const created = await addProject(assignmentToProject(flagshipAssignment));
-        setProjects((current) => [created, ...current]);
-        setNotice("Saved to your project library.");
-      }
-    } catch (error) {
-      setWorkspaceError(`Could not update your project library. ${(error as Error).message}`);
-    }
-  };
-
   if (!sessionChecked) {
     return (
       <div className="app-shell">
@@ -438,18 +367,6 @@ function App() {
 
   if (!student) {
     return <AuthPage mode="login" onChangeMode={setAuthMode} onAuthenticated={handleAuthenticated} />;
-  }
-
-  if (section === "Canvas") {
-    const isFlagged = projects.some((project) => project.title === flagshipAssignment.title);
-    return (
-      <CanvasPage
-        flagged={isFlagged}
-        onToggleFlag={() => void toggleCanvasFlag()}
-        onViewProjects={() => setSection("Projects")}
-        onReturn={() => setSection("Profile")}
-      />
-    );
   }
 
   return (
@@ -476,9 +393,6 @@ function App() {
           ))}
         </nav>
         <div className="top-actions">
-          <button className="extension-badge" onClick={() => setSection("Canvas")}>
-            Test-Canvas-Extension
-          </button>
           <button
             className="tour-launch tour-launch-slot"
             aria-hidden="true"
@@ -550,7 +464,6 @@ function App() {
               setProjectError("");
               setModal("project");
             }}
-            onImport={openCanvasImport}
             onDelete={(id) => void handleDeleteProject(id)}
             loading={loadingWorkspace}
             notice={notice}
@@ -570,138 +483,52 @@ function App() {
             <button className="dialog-close" onClick={() => setModal(null)} aria-label="Close dialog">
               ×
             </button>
-            {modal === "project" ? (
-              <>
-                <p className="eyebrow">PERSONAL EXPERIENCE</p>
-                <h2 id="modal-heading">Add a project</h2>
-                <p className="muted-copy">Save a project to use in your next resume.</p>
-                <form className="project-form" onSubmit={handleAddProject}>
-                  <label>
-                    Project name
-                    <input
-                      value={projectTitle}
-                      onChange={(event) => setProjectTitle(event.target.value)}
-                      placeholder="e.g. Portfolio website"
-                    />
-                  </label>
-                  <label>
-                    Description
-                    <textarea
-                      value={projectDescription}
-                      onChange={(event) => setProjectDescription(event.target.value)}
-                      placeholder="What did you build or accomplish?"
-                      rows={3}
-                    />
-                  </label>
-                  <label>
-                    Course or category
-                    <input
-                      value={projectCourse}
-                      onChange={(event) => setProjectCourse(event.target.value)}
-                      placeholder="e.g. ITSC 3155 or Personal"
-                    />
-                  </label>
-                  <label>
-                    Skills <span className="label-hint">Separate with commas</span>
-                    <input
-                      value={projectSkills}
-                      onChange={(event) => setProjectSkills(event.target.value)}
-                      placeholder="React, Testing, Leadership"
-                    />
-                  </label>
-                  {projectError && (
-                    <p aria-live="polite" className="auth-feedback error">
-                      {projectError}
-                    </p>
-                  )}
-                  <button className="primary-button" type="submit" disabled={savingProject}>
-                    {savingProject ? "Saving…" : "Save project"} <span aria-hidden="true">→</span>
-                  </button>
-                </form>
-              </>
-            ) : (
-              <>
-                <p className="eyebrow">CANVAS INTEGRATION · MOCKED</p>
-                <h2 id="modal-heading">Import coursework</h2>
-                <p className="muted-copy">
-                  Choose a course, then pick the assignments to turn into portfolio projects. This
-                  build ships a realistic mock catalog instead of live Canvas calls.
+            <p className="eyebrow">PERSONAL EXPERIENCE</p>
+            <h2 id="modal-heading">Add a project</h2>
+            <p className="muted-copy">Save a project to use in your next resume.</p>
+            <form className="project-form" onSubmit={handleAddProject}>
+              <label>
+                Project name
+                <input
+                  value={projectTitle}
+                  onChange={(event) => setProjectTitle(event.target.value)}
+                  placeholder="e.g. Portfolio website"
+                />
+              </label>
+              <label>
+                Description
+                <textarea
+                  value={projectDescription}
+                  onChange={(event) => setProjectDescription(event.target.value)}
+                  placeholder="What did you build or accomplish?"
+                  rows={3}
+                />
+              </label>
+              <label>
+                Course or category
+                <input
+                  value={projectCourse}
+                  onChange={(event) => setProjectCourse(event.target.value)}
+                  placeholder="e.g. ITSC 3155 or Personal"
+                />
+              </label>
+              <label>
+                Skills <span className="label-hint">Separate with commas</span>
+                <input
+                  value={projectSkills}
+                  onChange={(event) => setProjectSkills(event.target.value)}
+                  placeholder="React, Testing, Leadership"
+                />
+              </label>
+              {projectError && (
+                <p aria-live="polite" className="auth-feedback error">
+                  {projectError}
                 </p>
-                <div className="course-tabs" role="tablist" aria-label="Canvas courses">
-                  {mockCanvasCourses.map((course) => (
-                    <button
-                      aria-pressed={course.code === selectedCourse.code}
-                      className={`course-tab ${course.code === selectedCourse.code ? "selected" : ""}`}
-                      key={course.code}
-                      onClick={() => {
-                        setCanvasCourse(course.code);
-                        setCanvasSelection([]);
-                        setCanvasError("");
-                      }}
-                      role="tab"
-                    >
-                      {course.code}
-                    </button>
-                  ))}
-                </div>
-                <p className="course-caption">
-                  {selectedCourse.name} · {selectedCourse.semester} · {selectedCourse.instructor}
-                </p>
-                <div className="assignment-list">
-                  {selectedCourse.assignments.map((assignment) => {
-                    const alreadyImported = importedTitles.has(assignment.title);
-                    const selected = canvasSelection.includes(assignment.id);
-                    return (
-                      <label
-                        className={`assignment-option ${selected ? "selected" : ""} ${
-                          alreadyImported ? "imported" : ""
-                        }`}
-                        key={assignment.id}
-                      >
-                        <input
-                          checked={selected || alreadyImported}
-                          disabled={alreadyImported}
-                          onChange={() => toggleAssignment(assignment.id)}
-                          type="checkbox"
-                        />
-                        <span className="assignment-body">
-                          <strong>{assignment.title}</strong>
-                          <small>
-                            {assignment.points} pts · {assignment.submission.type} · due {assignment.dueDate}
-                          </small>
-                          <span className="tag-list">
-                            {assignment.skills.slice(0, 3).map((skill) => (
-                              <span className="tag" key={skill}>
-                                {skill}
-                              </span>
-                            ))}
-                            {alreadyImported && <span className="tag imported-tag">In library</span>}
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {canvasError && (
-                  <p aria-live="polite" className="auth-feedback error">
-                    {canvasError}
-                  </p>
-                )}
-                <div className="dialog-actions">
-                  <button className="secondary-button" onClick={() => setModal(null)}>
-                    Cancel
-                  </button>
-                  <button className="primary-button" onClick={() => void handleImport()} disabled={importingCanvas}>
-                    {importingCanvas
-                      ? "Importing…"
-                      : `Import ${canvasSelection.length || ""} assignment${
-                          canvasSelection.length === 1 ? "" : "s"
-                        }`}{" "}
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </>
-            )}
+              )}
+              <button className="primary-button" type="submit" disabled={savingProject}>
+                {savingProject ? "Saving…" : "Save project"} <span aria-hidden="true">→</span>
+              </button>
+            </form>
           </section>
         </div>
       )}
@@ -1384,7 +1211,6 @@ function ProjectsPage({
   skillFilter,
   onSkillChange,
   onAdd,
-  onImport,
   onDelete,
   loading,
   notice,
@@ -1401,7 +1227,6 @@ function ProjectsPage({
   skillFilter: string;
   onSkillChange: (value: string) => void;
   onAdd: () => void;
-  onImport: () => void;
   onDelete: (id: number) => void;
   loading: boolean;
   notice: string;
@@ -1426,9 +1251,6 @@ function ProjectsPage({
           </p>
         </div>
         <div className="hero-actions" id="project-actions">
-          <button className="secondary-button" onClick={onImport}>
-            Import from Canvas
-          </button>
           <button className="primary-button" onClick={onAdd}>
             <span aria-hidden="true">＋</span> Add project
           </button>
@@ -1499,7 +1321,7 @@ function ProjectsPage({
                 <div className="project-meta">
                   <span>
                     <i className="status-dot" />
-                    {project.source === "Canvas" ? "CANVAS SYNC" : "PERSONAL PROJECT"}
+                    {project.source === "Canvas" ? "COURSEWORK" : "PERSONAL PROJECT"}
                   </span>
                   <button aria-label={`Delete ${project.title}`} onClick={() => onDelete(project.id)}>
                     Delete
@@ -1540,151 +1362,6 @@ function ProjectsPage({
         )}
       </section>
     </>
-  );
-}
-
-function CanvasPage({
-  flagged,
-  onToggleFlag,
-  onViewProjects,
-  onReturn,
-}: {
-  flagged: boolean;
-  onToggleFlag: () => void;
-  onViewProjects: () => void;
-  onReturn: () => void;
-}) {
-  const assignment = flagshipAssignment;
-  return (
-    <main className="canvas-demo">
-      <header className="canvas-topbar">
-        <button className="canvas-menu" aria-label="Open course menu">
-          ☰
-        </button>
-        <div className="canvas-crumbs">
-          <strong>{assignment.course} - 001</strong>
-          <span>›</span>
-          <strong>Assignments</strong>
-          <span>›</span>
-          <span>{assignment.title}</span>
-        </div>
-        <button className="canvas-student">Student View</button>
-      </header>
-      <div className="canvas-layout">
-        <nav className="canvas-rail" aria-label="Canvas global navigation">
-          <div className="canvas-flower" aria-hidden="true">
-            ✿
-          </div>
-          <button>
-            <span>♙</span>Account
-          </button>
-          <button>
-            <span>▦</span>Dashboard
-          </button>
-          <button className="rail-selected">
-            <span>◇</span>Courses
-          </button>
-          <button>
-            <span>▣</span>Calendar
-          </button>
-          <button>
-            <span>▱</span>Inbox
-          </button>
-          <button>
-            <span>ⓘ</span>Help
-          </button>
-        </nav>
-        <nav className="canvas-course-nav" aria-label="Course navigation">
-          {[
-            "Home",
-            "Announcements",
-            "Syllabus",
-            "Modules",
-            "Assignments",
-            "Discussions",
-            "Grades",
-            "People",
-            "Pages",
-            "Files",
-            "Quizzes",
-            "Collaborations",
-          ].map((item) => (
-            <button className={item === "Assignments" ? "course-selected" : ""} key={item}>
-              {item}
-            </button>
-          ))}
-        </nav>
-        <section className="canvas-assignment">
-          <div className="canvas-assignment-title">
-            <div>
-              <h1>{assignment.title}</h1>
-              <p>Due {assignment.dueDate}</p>
-            </div>
-            <span className="published-state">✓ &nbsp;Published</span>
-          </div>
-          <div className="canvas-details">
-            <span>
-              <strong>Points</strong> {assignment.points}
-            </span>
-            <span>
-              <strong>Submitting</strong> {assignment.submission.type}
-            </span>
-            <span>
-              <strong>Course</strong> {assignment.courseName}
-            </span>
-          </div>
-          <section className="assignment-copy">
-            <h2>Overview</h2>
-            <p>{assignment.description}</p>
-            <div className="learning-callout">
-              <strong>Skills this work can demonstrate</strong>
-              <span>{assignment.skills.join(" · ")}</span>
-            </div>
-            <h2>Your submission</h2>
-            <button className="starter-file">
-              <span className="file-icon">▯</span>
-              <span>
-                <strong>{assignment.submission.detail}</strong>
-                <small>
-                  {assignment.submission.type} · submitted {assignment.submission.submittedAt}
-                </small>
-              </span>
-            </button>
-          </section>
-          <button className="canvas-return" onClick={onReturn}>
-            ← Return to ResumeGPT
-          </button>
-        </section>
-        <aside className="canvas-submit">
-          <button>Submit Assignment</button>
-          <a href="#rubric">▫ &nbsp; View Rubric</a>
-          <a href="#submission">▫ &nbsp; Show By Type</a>
-          <hr />
-          <h2>Submission</h2>
-          <strong>Submitted</strong>
-          <p>{assignment.submission.submittedAt}</p>
-        </aside>
-      </div>
-      <aside className="extension-card" aria-label="ResumeGPT Canvas extension">
-        <div className="extension-heading">
-          <span className="brand-mark">R</span>
-          <span>
-            <strong>ResumeGPT</strong>
-            <small>Chrome extension test</small>
-          </span>
-        </div>
-        <p>Save this assignment as a project and use it when building your next resume.</p>
-        <button className={`flag-button ${flagged ? "flagged" : ""}`} onClick={onToggleFlag}>
-          {flagged ? "Flagged for ResumeGPT" : "Flag for ResumeGPT"}
-        </button>
-        {flagged && (
-          <div className="extension-saved">
-            This assignment is already in your project library.
-            <button onClick={onViewProjects}>View Projects</button>
-          </div>
-        )}
-      </aside>
-    </main>
   );
 }
 

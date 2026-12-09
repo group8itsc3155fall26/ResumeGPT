@@ -36,9 +36,6 @@
           </p>
         </div>
         <div class="hero-actions">
-          <button class="import-button" id="open-canvas-import" type="button">
-            Import from Canvas
-          </button>
           <button class="add-project-button" id="open-project-form" type="button">
             <span aria-hidden="true">+</span>
             Add project
@@ -326,46 +323,6 @@
           </button>
           <button class="save-button" id="edit-project" type="button">
             Edit project
-          </button>
-        </div>
-      </div>
-    </dialog>
-
-    <dialog class="canvas-dialog" id="canvas-dialog">
-      <div class="canvas-content">
-        <div class="dialog-heading">
-          <div>
-            <p class="section-label">Mock Canvas connection</p>
-            <h2>Import assignments</h2>
-          </div>
-          <button
-            class="close-dialog"
-            id="close-canvas-import"
-            type="button"
-            aria-label="Close Canvas import"
-          >
-            ×
-          </button>
-        </div>
-        <p class="canvas-intro">
-          Choose completed assignments to add as projects. This demo uses mock
-          Canvas data and never imports grades.
-        </p>
-        <div class="canvas-list" id="canvas-list"></div>
-        <label class="agreement-check canvas-consent">
-          <input id="canvas-consent" type="checkbox" />
-          <span>
-            I consent to importing the selected assignment details. I
-            understand that grades are not imported.
-          </span>
-        </label>
-        <p class="form-message" id="canvas-message" role="alert" hidden></p>
-        <div class="dialog-actions">
-          <button class="cancel-button" id="cancel-canvas-import" type="button">
-            Cancel
-          </button>
-          <button class="save-button" id="import-canvas-projects" type="button" disabled>
-            Import selected
           </button>
         </div>
       </div>

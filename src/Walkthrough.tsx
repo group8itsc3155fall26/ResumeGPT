@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type Section = "Profile" | "Resume" | "Projects" | "Canvas";
+type Section = "Profile" | "Resume" | "Projects";
 type TooltipPosition = "top" | "right" | "bottom" | "left";
 
 type WalkthroughStep = {
@@ -47,9 +47,9 @@ export const walkthroughSteps: WalkthroughStep[] = [
   },
   {
     selector: "#project-actions",
-    title: "Add or import projects",
+    title: "Add your projects",
     description:
-      "Save personal or independent work with Add project, or bring coursework into your library with Import from Canvas.",
+      "Save coursework, personal, or independent work to your library with Add project.",
     position: "bottom",
     section: "Projects",
   },

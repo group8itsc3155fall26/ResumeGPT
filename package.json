@@ -2,7 +2,7 @@
   "name": "resumegpt",
   "private": true,
   "version": "1.0.0",
-  "description": "ResumeGPT turns Canvas coursework into resume-ready project descriptions and skills.",
+  "description": "ResumeGPT turns your project work into resume-ready project descriptions and skills.",
   "type": "module",
   "scripts": {
     "dev": "vite",
