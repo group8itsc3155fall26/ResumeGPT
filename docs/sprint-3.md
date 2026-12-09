@@ -17,7 +17,7 @@ Submissions: [repository](https://github.com/group8itsc3155fall26/ResumeGPT) ·
 | Rubric deliverable | Pts | Evidence | Issues |
 |---|---|---|---|
 | 1. Security analysis (McCumber's Cube) | 20 | `docs/security-analysis.md`: seven concerns, dimensions, severity, mitigation + status, verification log | #11 |
-| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, tests + live curl (§1), setup verified on a clean clone (§1a), per-member contributions (§8) | #12, #15 |
+| 2. Implementation progress | 40 | Scoped sessions, API hardening, walkthrough merge, resume export, Canvas removal, tests + live curl (§1), setup verified on a clean clone (§1a), per-member contributions (§8) | #12, #15, #23 |
 | 3. Sprint management | 20 | Burndown from real close dates; backlog and priorities; [project board](https://github.com/orgs/group8itsc3155fall26/projects/1) with 17 issues in Done and Todo columns | #13 |
 | 4. Sprint documentation | 20 | This document | #13 |
 
@@ -37,6 +37,8 @@ AI assistance is disclosed at the end of this document, as the course requires.
 | Student-profiles migration rebuilt so it applies to an existing `dev.db` | `0b348f2`, `prisma/migrations/20261116090000_student_profiles_and_traceable_bullets/` | Done, verified on a database at the previous migration |
 | Sprint 3 QA pass: 14 user flows, scripted security sweep, seven findings filed | `f5b5569`, `docs/qa-sprint3.md` | Done, findings are #16–#22 |
 | Resume export to PDF (print sheet, Export action in the resume library) | `0e68620`, `src/App.tsx`, `src/index.css` | Done, verified by rendering the print output |
+| Resume library and save fixes: draft appears without a reload, Export prints the saved edits, skill selection resets | `1e27c7a`, `src/App.tsx` | Done, merged from `fix-resume-library-and-skills` |
+| Canvas extension and mock coursework import removed; seed is self-directed projects only | `1702edc`, closes #23 | Done, code and docs |
 | `main` merged into this branch (walkthrough, security patches, Sprint 3 docs) | `4ce52eb` | Done, all checks green |
 | Real authentication (passwords, session cookie) | issue #14 | Backlog, highest priority |
 | HTTPS at the host, SameSite session cookie | part of issue #14 | Backlog |
@@ -45,9 +47,9 @@ Tests: `npx vitest run` → **5 files, 16 tests passing** (6 before this sprint;
 text cap, the origin check, profile creation and resume ownership are covered by new tests).
 `npx oxlint src server tests` clean, `npx tsc --noEmit` clean, `npx vite build` succeeds.
 
-Re-run 8 December 2026 on `main` at `5e0a330` and in a fresh clone (see "Setup and running it"):
-same results, 16/16, no failures. `npx prisma migrate status` reports the schema up to date with all
-three migrations applied.
+Re-run 8 December 2026 on `main` at `1702edc`, after the export sheet and the merge of
+`fix-resume-library-and-skills`: same results, 16/16, no failures. `npx prisma migrate status`
+reports the schema up to date with all three migrations applied.
 
 Verified against a running API, not just in tests:
 
@@ -71,15 +73,18 @@ Two defects were found and fixed while doing it: the walkthrough portal printed 
 the shell's `min-height: 100vh` plus `zoom` pushed an empty second page. Export has no unit test —
 the repo has no component-test harness — so the rendered print output above is the evidence.
 
-Work in progress at the close: none. Nothing was half-merged or left behind a flag; the items that
-are not done (#14 authentication, #23 Canvas removal) were never started, and §4a records them as
-limitations rather than as partial features.
+Work in progress at the close: none. Nothing was half-merged or left behind a flag. #23 (Canvas
+removal) was still outstanding when the tag was first cut and landed the same day (`1702edc`); #14
+authentication was never started, and §4a records it as a limitation rather than as a partial
+feature.
 
 ## 1a. Setup and running it
 
 Verified on a fresh clone of `main` at `5e0a330` on 8 December 2026: migrations applied to an
 empty database, the seed created 4 projects and 2 resumes, tests ran 5 files / 16 passing, lint and
-`tsc` were clean, the build succeeded, and every check below returned the status code stated.
+`tsc` were clean, the build succeeded, and every check below returned the status code stated. The
+export sheet and the Canvas removal (`0e68620`, `1702edc`) landed after that run; the seed still
+creates 4 self-directed projects and 2 resumes, and §1 re-runs the checks on the merged `main`.
 
 Prerequisites: Node 20.6+ (the API reads `.env` with `process.loadEnvFile`), pnpm 10, git. No
 database server — the database is the file `prisma/dev.db`.
@@ -233,7 +238,6 @@ change that closes it.
 
 | Limitation | Impact | Fix | Issue |
 |---|---|---|---|
-| The Canvas extension and the mock coursework import still ship | Assignment text, rubrics and submissions are the student's and the school's IP | Delete `CanvasPage` and the `Test-Canvas-Extension` button, `public/canvas-assignment.html`, `src/data/canvasCatalog.ts` and the import flow, then re-seed with self-directed projects only | #23 |
 | No authentication — whoever sends `x-student-id: N` acts as student N | Anyone can read or change any student's data | Add `passwordHash` (Node's `crypto.scrypt`, no new dependency), verify it on login, issue a signed `httpOnly` `SameSite=Strict` cookie, resolve the student from that cookie, delete the header; HTTPS at the host ships in the same change | #14 |
 | Login reveals whether a username exists and returns profile PII | User enumeration | One generic "Invalid username or password" for both branches, hash-compare even when the username is unknown, return the profile only after a successful verify | #20 |
 | Profile creation is unauthenticated and unthrottled | Anyone can create profiles | Require a session or invite code and run the existing `createRateLimiter` on `POST /api/students` | #19 |
@@ -249,12 +253,11 @@ change that closes it.
 Sprint 3 is the last sprint in the course, so this is not a plan for a later sprint: it is what
 remains undone in the delivered app, in priority order, and it is what §4a records as limitations.
 
-1. #23 — remove the Canvas extension and the mock coursework import. Coursework (assignment
-   text, rubrics, submissions) is the student's and the school's IP, so it cannot ship; the
-   demo names this, and it is the highest-priority item that has not landed.
-2. #14 — replace the demo user with password hashing and a session cookie (unblocks every
+1. #14 — replace the demo user with password hashing and a session cookie (unblocks every
    other access-control question, and the SameSite flag that goes with it).
-3. #1 — new-project form: dropdown for project type so school details are optional.
+2. #1 — new-project form: dropdown for project type so school details are optional.
+3. #26 — project dates: the add-project form has no start or end date and hardcodes `Fall 2026`,
+   so the project card and the exported resume show no date range.
 4. #4 — shareable project links (needs an unguessable token, not a sequential id).
 5. Keep the burndown honest: close issues when the work lands, not when the sprint ends.
 
@@ -287,10 +290,11 @@ verified at the output boundary and by unit test only, not end to end against th
 ## 7. Sprint backlog and priorities
 
 Sprint 3 work, by column. The [project board](https://github.com/orgs/group8itsc3155fall26/projects/1)
-carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15) and
-**Todo**, which is this table's Backlog column (#1, #4, #14, #16–#23). The board is
-linked to the repository and holds 17 issues; its default view is a table, and a board layout is one
-click in the UI because the Projects v2 API does not expose view creation.
+carries the same work in its Status field: **Done** (#5, #6, #11, #12, #13, #15, #23) and
+**Todo**, which is this table's Backlog column (#1, #4, #14, #16–#22). The board is
+linked to the repository and holds 17 issues (7 Done, 10 Todo); its default view is a table, and a
+board layout is one click in the UI because the Projects v2 API does not expose view creation. #26
+was filed on 8 December, after that snapshot, so it is in the table but not on the board.
 
 | Column | Issue | Work | Owner |
 |---|---|---|---|
@@ -308,15 +312,15 @@ click in the UI because the Projects v2 API does not expose view creation.
 | Backlog | #18 | Empty username shows the character-rule error | Austin |
 | Backlog | #21 | Dependency advisories (vite and transitive) | Austin |
 | Backlog | #22 | Unknown `/api` route returns HTML | Austin |
-| Outstanding | #23 | Remove the Canvas extension and the mock coursework import | unassigned |
+| Backlog | #26 | Projects have no place to enter dates | unassigned |
+| Done | #23 | Remove the Canvas extension and the mock coursework import | Zeke |
 
 Priority order, and why: **#14 first** — it is the only item that turns the identity header into a
 real session, and it unblocks the `SameSite` cookie and the limiter keyed on a session id.
 **Then #19 and #20**, both authentication-adjacent and cheap once #14 exists. **Then #16–#18**,
-UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#23 is not Sprint 3
-work**: the Canvas extension is coursework IP, so its removal is outstanding, not landed. Sprint 3
-is the last sprint in the course, so everything below Done is recorded as a limitation of the
-delivered app rather than as work for a later sprint.
+UX and data-loss fixes. **Then #21 and #22**, supply chain and error shape. **#23 landed on
+8 December** (`1702edc`), so it is in Done. Sprint 3 is the last sprint in the course, so everything
+below Done is recorded as a limitation of the delivered app rather than as work for a later sprint.
 
 The `Sprint 3` milestone is open only for #14, which stays the highest-priority backlog item: there
 is no later sprint to carry it into, so it is a known limitation of what was delivered. Issues
@@ -348,7 +352,8 @@ the first requirement — every member with a commit or reviewed PR in the sprin
 five members. Zeke's and Jarrelle's commits carry no `Closes #N` trailer; the issue links in the
 table come from the pull request and the sprint notes, not from the commit messages. Austin's last
 two commits (`198f413`, `5e0a330`) are dated 8 December, after the window closed, and are the
-rubric-to-issue mapping and the setup fixes.
+rubric-to-issue mapping and the setup fixes. Zeke also added `1e27c7a` (resume library and save
+fixes) and `1702edc` (Canvas removal, #23) on 8 December, after the window.
 
 ## Burndown
 
@@ -368,7 +373,8 @@ The flat middle is the honest part: no issues were closed between 17 November an
 The same is true of 5–7 December, which went into merging `main` into this branch and re-running
 every check; the chart ends flat at 1 because #14 is still open. The scrum-mapping work — board,
 backlog table, contribution table — was done on 8 December, after the window closed, so it is not
-part of this scope.
+part of this scope. #23 closed on 8 December as well, outside this scope, so it is not in the chart
+either.
 
 ## AI assistance
 

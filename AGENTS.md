@@ -1,9 +1,10 @@
 # ResumeGPT
 
-Career-building web app for college students: it turns Canvas coursework into
-resume-ready project descriptions and skills. This milestone keeps Canvas
-**mocked** — there are no live Canvas API calls — but everything else runs
-end to end against a real local database.
+Career-building web app for college students: it turns project work into
+resume-ready project descriptions and skills. Coursework import was removed
+before release — assignment text, rubrics and submissions are the student's and
+the school's IP (#23) — and everything runs end to end against a real local
+database.
 
 ## Stack
 
@@ -28,9 +29,8 @@ npx oxlint src server tests
 
 ## Layout
 
-- `src/App.tsx` — every screen: auth, profile, resume studio, project library, mock Canvas view.
+- `src/App.tsx` — every screen: auth, profile, resume studio, project library.
 - `src/api.ts` — typed API client and shared frontend types; sends the student session header.
-- `src/data/canvasCatalog.ts` — the mock Canvas courses and assignments (the only place to edit that content).
 - `src/lib/resumeBullets.ts` — deterministic stand-in for the LLM: project → action-oriented bullet + source attribution.
 - `src/server/db.ts` — Prisma client, shared error types, domain types, validation helpers.
 - `src/server/users.ts` — student profile creation, login lookup, demo student.
@@ -60,13 +60,11 @@ resolves that header in `currentStudent()` and scopes every query to that id.
 Swapping this for a signed session cookie touches only that one function.
 Never treat the header as authentication in anything user-facing.
 
-## Mock Canvas
+## No coursework import
 
-`src/data/canvasCatalog.ts` holds three realistic courses (ITSC 3155, ITSC 2214,
-ITSC 3160) with assignment descriptions, skills, submission details and a
-`highlight`. The import dialog turns selected assignments into `Project` rows
-with `source: "Canvas"`. Replacing the mock with a real Canvas client means
-mapping Canvas JSON onto `CanvasAssignment` — nothing else changes.
+Coursework — assignment text, rubrics, submissions — is the student's and the school's IP, so the
+Canvas demo, the mock catalog and the import flow were removed (#23). Projects are added by hand.
+Do not re-add coursework content to this repo.
 
 ## Conventions
 

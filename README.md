@@ -6,9 +6,10 @@ resume library that grows with you instead of being rebuilt at graduation.
 
 React 19 + Vite + TypeScript frontend, Express data API, SQLite via Prisma.
 
-> **Milestone scope:** Canvas is **mocked** (`src/data/canvasCatalog.ts`). There
-> are no live Canvas API calls yet, but profiles, projects, resumes and bullets
-> are real and persisted.
+> **Milestone scope:** coursework import was removed before release — assignment
+> text, rubrics and submissions are the student's and the school's IP (#23).
+> Projects are added by hand; profiles, projects, resumes and bullets are real
+> and persisted.
 
 ## Quickstart
 
@@ -41,10 +42,8 @@ On the login screen, **Continue as Demo Student** signs you in with one click
 - **Student profiles** — `username`, name, major, college (defaults to UNC
   Charlotte), class standing, and graduation year. Every project and resume is
   scoped to the signed-in student.
-- **Project library** — add personal projects or import from the mock Canvas
-  catalog; search and filter by course, semester, and skill.
-- **Canvas import (mocked)** — pick a course (ITSC 3155, ITSC 2214, ITSC 3160),
-  choose assignments, and they land in the library tagged `CANVAS SYNC`.
+- **Project library** — add your own projects; search and filter by course,
+  semester, and skill.
 - **Resume studio** — describe a target role, choose skills, and generate a draft.
   Every bullet carries a **source badge** (`Source: ITSC 3155 — Team Sprint
   Project`) and can be edited or removed before it is saved. Saved resumes can be
@@ -112,7 +111,7 @@ sensitive in the database until #14 lands.
 ## Repository layout
 
 ```
-src/            React app (App.tsx, api client, mock Canvas catalog, bullet generator)
+src/            React app (App.tsx, api client, bullet generator)
 src/server/     Data-access layer (Prisma queries + validation)
 server/         Express API
 prisma/         schema.prisma, migrations/, seed.ts (dev.db is local, git-ignored)
