@@ -105,7 +105,7 @@ function App() {
   const [courseFilter, setCourseFilter] = useState("All courses");
   const [semesterFilter, setSemesterFilter] = useState("All semesters");
   const [skillFilter, setSkillFilter] = useState("All skills");
-  const [selectedSkills, setSelectedSkills] = useState(["React", "TypeScript"]);
+  const [pickedSkills, setSelectedSkills] = useState<string[]>([]);
   const [roleDescription, setRoleDescription] = useState("");
 
   // Export = print sheet + the browser's print dialog ("Save as PDF"). Runs after the
@@ -177,6 +177,8 @@ function App() {
     const unique = [...new Set(projects.flatMap((project) => project.skills))];
     return unique.length ? unique.slice(0, 12) : DEFAULT_SKILLS;
   }, [projects]);
+  // Only count skills that have a visible button, e.g. after their project is deleted.
+  const selectedSkills = pickedSkills.filter((skill) => availableSkills.includes(skill));
 
   const filteredProjects = useMemo(
     () =>
@@ -208,6 +210,7 @@ function App() {
     setStudent(null);
     setProjects([]);
     setResumes([]);
+    setSelectedSkills([]);
     setNotice("");
     setAuthMode("login");
   };
@@ -239,6 +242,7 @@ function App() {
     try {
       // Gemini drafts and persists the resume server-side, then we open it for review.
       const generated = await generateResumeWithAi(roleDescription.trim(), selectedSkills);
+      setResumes((current) => [generated, ...current]);
       setDraft({ mode: "edit", id: generated.id, title: generated.title, bullets: generated.bullets });
       setNotice("Gemini drafted this resume from your coursework — review each bullet before keeping it.");
     } catch (error) {
@@ -1116,6 +1120,13 @@ function ProfilePage({
  *  from the AI draft's sections; hand-built resumes fall back to their bullet list. */
 function ResumeSheet({ resume, student }: { resume: Resume; student: Student | null }) {
   const content = resume.content;
+  // Edits are saved to `bullets`, so print those; `content` only supplies the project headings.
+  const sections = (content?.projects ?? [])
+    .map((project) => ({
+      ...project,
+      bullets: resume.bullets.filter((bullet) => bullet.projectId === project.projectId),
+    }))
+    .filter((project) => project.bullets.length);
   return (
     <article className="resume-sheet">
       <header className="sheet-head">
@@ -1139,16 +1150,16 @@ function ResumeSheet({ resume, student }: { resume: Resume; student: Student | n
           <p>{content.skills.join(" · ")}</p>
         </section>
       ) : null}
-      {content?.projects?.length ? (
-        content.projects.map((project) => (
+      {sections.length ? (
+        sections.map((project) => (
           <section key={project.projectId}>
             <h3>{project.title}</h3>
             <p className="sheet-meta">
               {project.course} · {project.semester}
             </p>
             <ul>
-              {project.bullets.map((bullet, index) => (
-                <li key={index}>{bullet}</li>
+              {project.bullets.map((bullet) => (
+                <li key={bullet.id}>{bullet.text}</li>
               ))}
             </ul>
           </section>
